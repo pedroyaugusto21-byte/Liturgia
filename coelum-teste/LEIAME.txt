@@ -1,0 +1,12 @@
+COELUM TESTE — simulador dos mostradores (Liturgia e Mapa Astral)
+
+No Calendarium: aba Urano > botão "★ Coelum teste". Também abre direto em coelum-teste/index.html.
+
+Código novo (esta pasta): coelum-tz.js (fuso simulado), coelum-astral.js (núcleo do Mapa Astral),
+coelum-constelacoes.js (anel de constelações), coelum-local.js (painel de localização), coelum-mapa.js, coelum.css.
+Cópias adaptadas de módulos do app: ouranos-calc.js (anel), liturgy.js e astral.js (fuso simulado).
+Os demais módulos (ouranos-data, astral-calc, astral-vista, mansoes-*, CSS) são os do próprio app, via ../
+
+Fora desta pasta: coelum-teste.js e coelum-teste.css (botão e tela), alterações em index.html, sw.js e scripts/gerar-sw.js.
+
+Símbolos offline: baixe os PNGs do suberic.net para coelum-teste/simbolos/ e troque SIMBOLOS_BASE em coelum-constelacoes.js.

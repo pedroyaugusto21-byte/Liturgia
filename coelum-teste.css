@@ -1,0 +1,17 @@
+/* Coelum teste — botão na aba Urano e a tela que abre o simulador (coelum-teste/index.html). */
+.ou-coelum-row { display: flex; justify-content: center; margin: .55rem 0 .2rem; }
+.ou-pill-coelum { border-color: rgba(201, 164, 92, .55); color: #f3d08a; }
+.ou-pill-coelum:hover { background: rgba(201, 164, 92, .16); }
+#coelumTesteView { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; background: #0a0e14; }
+#coelumTesteView[hidden] { display: none; }
+#coelumTesteView .ct-bar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 0 14px; padding-top: env(safe-area-inset-top);
+  background: #0b1120; border-bottom: 1px solid rgba(201, 164, 92, .3);
+}
+#coelumTesteView .ct-voltar {
+  min-height: 34px; padding: 0 14px; border-radius: 17px; cursor: pointer; border: 1px solid rgba(201, 164, 92, .5); background: transparent; color: #f3d08a;
+  font: 500 12px 'Jost', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase;
+}
+#coelumTesteView .ct-voltar:hover { background: rgba(201, 164, 92, .16); }
+#coelumTesteView .ct-titulo { font: 600 13px 'Cormorant Garamond', serif; letter-spacing: .25em; text-transform: uppercase; color: #efe6d2; }
+#coelumTesteView iframe { flex: 1 1 auto; width: 100%; border: 0; background: #0a0e14; }

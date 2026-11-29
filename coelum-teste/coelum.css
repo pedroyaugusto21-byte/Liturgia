@@ -1,0 +1,72 @@
+/* ======================================================================
+   TESTE-COELUM — estilo do invólucro (cabeçalho, abas, painel de localização).
+   Os mostradores usam, sem alteração, calendarium.css, astral.css e mansoes.css do Calendarium.
+   ====================================================================== */
+body { padding-bottom: 40px; }
+.cl-top {
+  position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 10px 20px; background: rgba(11, 17, 32, .92); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(201, 164, 92, .25);
+}
+.cl-brand { display: flex; align-items: center; gap: 12px; }
+.cl-brand-sym { font-size: 24px; color: #c9a45c; font-family: 'Noto Sans Symbols', 'Noto Sans Symbols 2', serif; }
+.cl-brand b { display: block; font-family: 'Cormorant Garamond', serif; font-size: 18px; letter-spacing: .28em; color: #efe6d2; font-weight: 600; }
+.cl-brand small { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: rgba(239, 230, 210, .5); margin-top: 1px; }
+.cl-tabs { display: flex; gap: 8px; }
+.cl-tab {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border-radius: 20px; cursor: pointer;
+  border: 1px solid rgba(201, 164, 92, .35); background: transparent; color: rgba(239, 230, 210, .7);
+  font: 500 12px 'Jost', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; transition: background .15s, color .15s;
+}
+.cl-tab:hover { background: rgba(201, 164, 92, .12); }
+.cl-tab.on { background: rgba(201, 164, 92, .22); color: #f3d08a; border-color: rgba(201, 164, 92, .8); }
+.cl-tab-sym { font-size: 18px; font-family: 'Noto Sans Symbols', 'Noto Sans Symbols 2', serif; }
+
+.cl-layout { display: grid; grid-template-columns: 1fr; gap: 0; align-items: start; }
+@media (min-width: 1100px) {
+  .cl-layout { grid-template-columns: 350px minmax(0, 1fr); }
+  .cl-side { position: sticky; top: 64px; max-height: calc(100vh - 64px); overflow-y: auto; }
+}
+.cl-main { min-width: 0; }
+@media (min-width: 900px) and (max-width: 1259px) { #liturgyView .wrap { grid-template-columns: 1fr; } }
+#liturgyView, #ouranosView { min-height: 0; }
+#ouranosView { padding-top: 20px; }
+
+/* ----- painel lateral ----- */
+.cl-side { padding: 14px 14px 6px; display: flex; flex-direction: column; gap: 12px; font-family: 'Inter', system-ui, sans-serif; color: #c8d8ea; }
+.cl-box { border: 1px solid #1e2d40; border-radius: 12px; background: #111927; }
+.cl-box > summary { cursor: pointer; list-style: none; padding: 11px 14px; font: 600 11px 'Space Grotesk', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #c9a84c; min-height: 40px; display: flex; align-items: center; }
+.cl-box > summary::-webkit-details-marker { display: none; }
+.cl-box > summary::after { content: '−'; margin-left: auto; color: #8197aa; }
+.cl-box:not([open]) > summary::after { content: '＋'; }
+.cl-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.cl-lab { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #8197aa; margin-top: 2px; }
+.cl-side select, .cl-side input[type=text], .cl-side input[type=datetime-local] {
+  width: 100%; min-height: 36px; padding: 6px 9px; border-radius: 7px; border: 1px solid #1e2d40; background: #0c1421; color: #c8d8ea;
+  font: 400 13px 'Inter', system-ui, sans-serif;
+}
+.cl-side input[type=datetime-local] { font-family: ui-monospace, monospace; font-size: 12px; }
+.cl-side input[type=datetime-local]::-webkit-calendar-picker-indicator { filter: invert(.75) sepia(.5) saturate(4) hue-rotate(175deg); cursor: pointer; }
+.cl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cl-hint { font-size: 11px; line-height: 1.5; color: #8197aa; }
+.cl-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-btn {
+  min-height: 34px; padding: 5px 11px; border-radius: 7px; border: 1px solid #1e2d40; background: #111927; color: #c8d8ea; cursor: pointer;
+  font: 500 12px 'Inter', system-ui, sans-serif; transition: background .15s, border-color .15s;
+}
+.cl-btn:hover { background: #1a2535; }
+.cl-btn.cl-primary { background: rgba(74, 125, 216, .18); border-color: rgba(74, 125, 216, .5); color: #9db9ee; }
+.cl-chk { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c8d8ea; cursor: pointer; min-height: 28px; }
+.cl-chk input { width: 16px; height: 16px; accent-color: #4a7dd8; }
+.cl-mapa-wrap { margin: 4px 0 2px; }
+#clMapa { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid #1e2d40; cursor: crosshair; touch-action: none; }
+#clMapa:focus-visible { outline: 2px solid #f3d08a; outline-offset: 2px; }
+.cl-readout { margin-top: 2px; padding: 9px 11px; border-radius: 8px; background: rgba(255, 255, 255, .03); border: 1px solid #1e2d40; font-size: 12px; line-height: 1.55; color: #c8d8ea; }
+.cl-readout b { color: #f3d08a; font-weight: 600; }
+.cl-readout b.cl-erro { color: #E05555; }
+
+/* ----- barra do anel de constelações ----- */
+.cl-ring-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 0 0 .9rem; }
+#ouranosView .cl-ring-bar .cl-chk { color: var(--ou-text); }
+
+/* ----- Mapa Astral dentro do layout: usa a largura disponível ----- */
+@media (min-width: 1100px) { #ouranosView .ou-inner { max-width: 860px; } #ouranosView #ou-astral-wrap { max-width: 820px; } #ouranosView #ou-astral-panel { max-width: 820px; } }

@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="calendarium.css">
 <link rel="stylesheet" href="teurgica.css">
 <link rel="stylesheet" href="mansoes.css">
+<link rel="stylesheet" href="coelum-teste.css">
 <link rel="stylesheet" href="atualizacao.css">
 </head>
 <body>
@@ -217,6 +218,9 @@
           <button class="ou-pill" data-mode="timeu"><span aria-hidden="true">◎</span> Timeu</button>
           <button class="ou-pill" data-mode="astral"><span aria-hidden="true">✦</span> Mapa Astral</button>
         </div>
+        <div class="ou-coelum-row">
+          <button type="button" class="ou-pill ou-pill-coelum" id="ou-coelum-btn" aria-haspopup="dialog" aria-controls="coelumTesteView"><span aria-hidden="true">★</span> Coelum teste</button>
+        </div>
         <div id="ou-snapshot-banner" class="ou-sky-only" role="status">
           <span>📌 Céu congelado em:</span>
           <span class="snap-time" id="ou-snap-time"></span>
@@ -264,6 +268,16 @@
     </div>
   </div>
 
+  <!-- Coelum teste: simulador dos mostradores (Liturgia e Mapa Astral) com localização à escolha e anel de constelações.
+       Tela isolada (iframe carregado só ao abrir): o fuso simulado não afeta o resto do app. Código em coelum-teste/. -->
+  <div id="coelumTesteView" role="dialog" aria-modal="true" aria-label="Coelum teste" hidden>
+    <div class="ct-bar">
+      <button type="button" class="ct-voltar" id="ct-voltar"><span aria-hidden="true">←</span> Voltar ao Urano</button>
+      <span class="ct-titulo"><span aria-hidden="true">★</span> Coelum teste</span>
+    </div>
+    <iframe id="ct-frame" title="Coelum teste — simulador dos mostradores" allow="geolocation" referrerpolicy="no-referrer"></iframe>
+  </div>
+
 <script src="redimensionar.js"></script>
 <script src="ouranos-data.js"></script>
 <script src="store.js"></script>
@@ -289,6 +303,7 @@
 <script src="astral-calc.js"></script>
 <script src="astral-vista.js"></script>
 <script src="astral.js"></script>
+<script src="coelum-teste.js"></script>
 <script src="atualizacao.js"></script>
 </body>
 </html>

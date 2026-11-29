@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TESTE-COELUM — simulador dos mostradores</title>
+<meta name="description" content="Simulador dos mostradores do Calendarium (Liturgia e Mapa Astral) com localização e fuso à escolha, e anel de constelações no Mapa Astral.">
+<meta name="theme-color" content="#0a0e14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&family=Jost:wght@300;400;500&family=Noto+Sans+Symbols&family=Noto+Sans+Symbols+2&family=Raleway:wght@300;400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../astral.css">
+<link rel="stylesheet" href="../calendarium.css">
+<link rel="stylesheet" href="../mansoes.css">
+<link rel="stylesheet" href="coelum.css">
+</head>
+<body>
+
+<header class="cl-top">
+  <div class="cl-brand"><span class="cl-brand-sym" aria-hidden="true">✦</span><div><b>TESTE-COELUM</b><small>simulador dos mostradores · Liturgia e Mapa Astral</small></div></div>
+  <nav class="cl-tabs" role="tablist" aria-label="Mostrador">
+    <button type="button" role="tab" id="tabLit" class="cl-tab on" aria-selected="true" aria-controls="liturgyView"><span class="cl-tab-sym" aria-hidden="true">☉&#xFE0E;</span> Liturgia</button>
+    <button type="button" role="tab" id="tabAst" class="cl-tab" aria-selected="false" aria-controls="ouranosView"><span class="cl-tab-sym" aria-hidden="true">✦</span> Mapa Astral</button>
+  </nav>
+</header>
+
+<div class="cl-layout">
+
+  <!-- ============ LOCALIZAÇÃO E TEMPO (vale para as duas abas) ============ -->
+  <aside class="cl-side" aria-label="Localização e tempo da simulação">
+    <details class="cl-box" open>
+      <summary>📍 Localização simulada</summary>
+      <div class="cl-body">
+        <label class="cl-lab" for="clCidade">Cidade</label>
+        <select id="clCidade"></select>
+
+        <div class="cl-two">
+          <div><label class="cl-lab" for="clLat">Latitude (−90 a 90)</label><input id="clLat" type="text" inputmode="decimal" autocomplete="off" placeholder="−23,55"></div>
+          <div><label class="cl-lab" for="clLon">Longitude (−180 a 180)</label><input id="clLon" type="text" inputmode="decimal" autocomplete="off" placeholder="−46,63"></div>
+        </div>
+        <p class="cl-hint">Norte e Leste são positivos; Sul e Oeste, negativos.</p>
+        <div class="cl-row">
+          <button type="button" class="cl-btn cl-primary" id="clAplicar">Aplicar coordenadas</button>
+          <button type="button" class="cl-btn" id="clGps"><span aria-hidden="true">📡</span> Meu GPS</button>
+          <button type="button" class="cl-btn" id="clNenhuma">Sem localização</button>
+        </div>
+
+        <div class="cl-mapa-wrap">
+          <svg id="clMapa" viewBox="0 0 360 180" role="img" aria-label="Mapa-múndi: clique para escolher a localização" tabindex="0"></svg>
+          <p class="cl-hint">Clique no mapa para escolher o ponto. Setas movem o ponto 1° (Shift: 10°).</p>
+        </div>
+
+        <label class="cl-lab" for="clFuso">Fuso horário (hora civil)</label>
+        <select id="clFuso"></select>
+        <label class="cl-chk"><input type="checkbox" id="clHemiAuto" checked> Hemisfério da Liturgia segue a latitude</label>
+
+        <div class="cl-readout" id="clLeitura" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+
+    <details class="cl-box" open>
+      <summary>🕐 Data e hora simuladas</summary>
+      <div class="cl-body">
+        <p class="cl-hint" style="margin-top:0">Vale para as duas abas, no fuso escolhido acima. Cada aba segue com os seus controles próprios (reproduzir, passado, futuro).</p>
+        <input type="datetime-local" id="clDt" aria-label="Data e hora simuladas">
+        <div class="cl-row">
+          <button type="button" class="cl-btn" id="clAgora"><span aria-hidden="true">🕐</span> Agora</button>
+          <button type="button" class="cl-btn" data-ev="solsticio-jun">Solstício jun</button>
+          <button type="button" class="cl-btn" data-ev="solsticio-dez">Solstício dez</button>
+          <button type="button" class="cl-btn" data-ev="equinocio-mar">Equinócio mar</button>
+          <button type="button" class="cl-btn" data-ev="equinocio-set">Equinócio set</button>
+        </div>
+        <p class="cl-hint">Os atalhos vão ao meio-dia local do dia 20/21 do ano da data atual da simulação.</p>
+      </div>
+    </details>
+  </aside>
+
+  <main class="cl-main">
+
+  <!-- ============ LITURGIA ============ -->
+  <div id="liturgyView" role="tabpanel" aria-labelledby="tabLit">
+    <div class="wrap">
+      <div class="clock-wrap" id="clockdiv"></div>
+      <aside>
+        <p class="eyebrow">Calendarium</p>
+        <h1>Calendário Litúrgico Circular</h1>
+        <p class="lede">Seis círculos do tempo — o dia, a semana, a lua, os meses, as estações e os signos do zodíaco. O dia litúrgico começa ao amanhecer (por padrão às 06:00h; com a sua localização, no nascer do Sol); tem seu ápice ao meio-dia (⛢), declina-se ao entardecer (🜬) e após um novo anoitecer (✧), recomeça quando vier a Aurora.</p>
+        <div class="info" id="info"></div>
+        <div class="dawn-ctl">
+          <button type="button" class="btn" id="btnDawnLoc" aria-describedby="dawnMsg">Usar minha localização para o amanhecer</button>
+          <p class="dawn-msg" id="dawnMsg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="hemi-ctl" role="group" aria-labelledby="hemiRot">
+          <span class="eyebrow" id="hemiRot">Hemisfério</span>
+          <div class="ctl-row">
+            <button type="button" class="btn btn-on" id="btnHemiSul" aria-pressed="true">Sul</button>
+            <button type="button" class="btn" id="btnHemiNorte" aria-pressed="false">Norte</button>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="ctl-head">
+            <span class="eyebrow">Controle do tempo</span>
+            <span class="mode" id="modeLabel">Ao vivo</span>
+          </div>
+          <div class="ctl-row">
+            <button class="btn btn-now" id="btnNow"><span><span aria-hidden="true">🕐</span> Agora</span></button>
+            <input type="datetime-local" id="dt" aria-label="Ir para uma data e hora">
+          </div>
+          <div class="ctl-row">
+            <button class="btn" id="btnPast"><span><span aria-hidden="true">⏪</span> Passado</span></button>
+            <button class="btn-play" id="btnPlay">▶ Reproduzir</button>
+            <button class="btn" id="btnFut"><span>Futuro <span aria-hidden="true">⏩</span></span></button>
+          </div>
+          <div class="speeds" id="speeds"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ============ MAPA ASTRAL ============ -->
+  <div id="ouranosView" role="tabpanel" aria-labelledby="tabAst" class="astral-on">
+    <div class="ou-inner">
+      <h1>Mapa Astral</h1>
+      <p class="subtitle">Os 7 astros nas suas posições astronômicas reais, o mostrador de hora solar do local e, além do anel dos signos, o anel dos símbolos das constelações da aba Estrelas.</p>
+
+      <div class="cl-ring-bar" role="group" aria-label="Anel das constelações">
+        <label class="cl-chk"><input type="checkbox" id="clAnel" checked> Anel das constelações</label>
+        <div class="ou-pills" id="clAnelModo" role="group" aria-label="Quais constelações">
+          <button type="button" class="ou-pill active" data-m="35" aria-pressed="true">35 da aba Estrelas</button>
+          <button type="button" class="ou-pill" data-m="88" aria-pressed="false">Todas as 88</button>
+        </div>
+      </div>
+
+      <div id="ou-astral-wrap"><div id="ou-astral-svg"></div></div>
+      <div id="ou-info-bar">✨ Passe o mouse sobre o mapa para explorar</div>
+      <div id="ou-astral-panel">
+        <div class="ou-row"><button class="ou-btn" id="ou-loc-btn"><span aria-hidden="true">📍</span> Atualizar localização (GPS)</button></div>
+        <div class="ou-astral-grid" id="ou-astral-grid"></div>
+        <section class="mansoes" id="astralMansoes" aria-labelledby="astralMansoesH">
+          <h2 id="astralMansoesH">Mansões Lunares</h2>
+          <p class="mans-lede">A mansão ocupada pela Lua no instante do mapa. Acompanha o controle do tempo: ao avançar ou recuar o céu, a mansão muda junto.</p>
+          <div class="mans-host"></div>
+        </section>
+      </div>
+      <div class="ou-legend" id="ou-legend"></div>
+      <p class="ou-credit" style="margin-top:1rem">Símbolos das constelações: <a href="https://www.suberic.net/~dmm/astro/constellations.html" target="_blank" rel="noopener">Denis Moskowitz</a> (suberic.net)</p>
+    </div>
+  </div>
+
+  </main>
+</div>
+
+<script src="coelum-tz.js"></script>
+<script src="../ouranos-data.js"></script>
+<script src="ouranos-calc.js"></script>
+<script src="coelum-constelacoes.js"></script>
+<script src="../mansoes-dados.js"></script>
+<script src="../mansoes-lunares.js"></script>
+<script src="liturgy.js"></script>
+<script src="coelum-astral.js"></script>
+<script src="../astral-calc.js"></script>
+<script src="../astral-vista.js"></script>
+<script src="astral.js"></script>
+<script src="coelum-mapa.js"></script>
+<script src="coelum-local.js"></script>
+</body>
+</html>

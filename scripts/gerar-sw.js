@@ -25,6 +25,9 @@ const SW = 'sw.js';
 const INI = '/* @gerado-inicio — não edite à mão; rode: npm run gerar-sw */';
 const FIM = '/* @gerado-fim */';
 const verificar = process.argv.includes('--verificar');
+/* Páginas HTML abertas pelo app que não são <script>/<link> do index.html (ex.: iframe da tela "Coelum teste").
+   Entram no cache junto com tudo o que elas referenciam (resolvido a partir da pasta de cada página). */
+const PAGINAS_EXTRAS = ['coelum-teste/index.html'];
 
 const lerTxt = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 const existe = (rel) => { try { return fs.statSync(path.join(RAIZ, rel)).isFile(); } catch (e) { return false; } };
@@ -33,9 +36,9 @@ const limpa = (u) => u.replace(/[?#].*$/, '');
 const norm = (rel) => path.posix.normalize(rel.replace(/\\/g, '/')).replace(/^\.\//, '');
 
 /* ---------- 1. o que o HTML referencia ---------- */
-function referenciasHtml(html) {
+function referenciasHtml(html, base) {
   const refs = new Map();   /* arquivo -> motivo (primeira ocorrência) */
-  const add = (u, motivo) => { if (!u || externo(u)) return; const f = norm(limpa(u)); if (f && !f.startsWith('..') && !refs.has(f)) refs.set(f, motivo); };
+  const add = (u, motivo) => { if (!u || externo(u)) return; const f = norm(path.posix.join(base || '.', limpa(u))); if (f && !f.startsWith('..') && !refs.has(f)) refs.set(f, motivo); };
   const semComentarios = html.replace(/<!--[\s\S]*?-->/g, '');
   const tag = /<(script|link|img|source|audio|video)\b([^>]*)>/gi;
   let m;
@@ -79,6 +82,11 @@ function coletar() {
   if (!existe(HTML)) throw new Error(HTML + ' não encontrado em ' + RAIZ);
   const refs = referenciasHtml(lerTxt(HTML));
   refs.set(HTML, refs.get(HTML) || 'página');
+  for (const pg of PAGINAS_EXTRAS) {
+    if (!existe(pg)) continue;
+    refs.set(pg, refs.get(pg) || 'página extra');
+    for (const [f, m] of referenciasHtml(lerTxt(pg), path.posix.dirname(pg))) if (!refs.has(f)) refs.set(f, m);
+  }
   for (const [f, m] of referenciasManifest(refs)) if (!refs.has(f)) refs.set(f, m);
   for (const [f, m] of referenciasCss(refs)) if (!refs.has(f)) refs.set(f, m);
   refs.delete(SW);
