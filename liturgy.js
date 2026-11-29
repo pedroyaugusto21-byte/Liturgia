@@ -86,7 +86,7 @@ function newMoonJD(k) {
     + 0.00208 * Math.sin(2 * M) - 0.00111 * Math.sin(Mp - 2 * F) - 0.00057 * Math.sin(Mp + 2 * F)
     + 0.00056 * Math.sin(2 * Mp + M) - 0.00042 * Math.sin(3 * Mp);
 }
-const monthName = (i) => `${ORDINALS[i % 3]} da ${seasons()[Math.floor(i / 3)]}`;
+const monthName = (i) => `${ORDINALS[i % 3]} d/ ${seasons()[Math.floor(i / 3)]}`;
 /* Rótulo da data da festa. Equinócios e solstícios (1, 4, 7, 10) ganham a estação do hemisfério escolhido quando é o Norte
    ("Equinócio de Março · primavera"); no Sul o texto é o original. Festas de 1º do mês não dependem do hemisfério. */
 const FEST_ASTRO = [1, 4, 7, 10];
