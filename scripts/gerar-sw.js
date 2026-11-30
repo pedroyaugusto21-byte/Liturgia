@@ -28,6 +28,9 @@ const verificar = process.argv.includes('--verificar');
 /* Páginas HTML abertas pelo app que não são <script>/<link> do index.html (ex.: iframe da tela "Coelum teste").
    Entram no cache junto com tudo o que elas referenciam (resolvido a partir da pasta de cada página). */
 const PAGINAS_EXTRAS = ['coelum-teste/index.html'];
+/* Pastas inteiras cujos arquivos são carregados por JavaScript (não aparecem em <img>/<link> do HTML) e precisam
+   estar no cache para o app funcionar offline — ex.: simbolos/ (PNGs das 88 constelações). */
+const PASTAS_EXTRAS = ['simbolos'];
 
 const lerTxt = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 const existe = (rel) => { try { return fs.statSync(path.join(RAIZ, rel)).isFile(); } catch (e) { return false; } };
@@ -86,6 +89,10 @@ function coletar() {
     if (!existe(pg)) continue;
     refs.set(pg, refs.get(pg) || 'página extra');
     for (const [f, m] of referenciasHtml(lerTxt(pg), path.posix.dirname(pg))) if (!refs.has(f)) refs.set(f, m);
+  }
+  for (const pasta of PASTAS_EXTRAS) {
+    let nomes = []; try { nomes = fs.readdirSync(path.join(RAIZ, pasta)).sort(); } catch (e) { /* pasta ausente: nada a guardar */ }
+    for (const n of nomes) { const f = pasta + '/' + n; if (existe(f) && !refs.has(f)) refs.set(f, 'pasta ' + pasta + '/'); }
   }
   for (const [f, m] of referenciasManifest(refs)) if (!refs.has(f)) refs.set(f, m);
   for (const [f, m] of referenciasCss(refs)) if (!refs.has(f)) refs.set(f, m);
