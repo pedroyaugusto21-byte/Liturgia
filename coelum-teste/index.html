@@ -121,10 +121,14 @@
   <div id="ouranosView" role="tabpanel" aria-labelledby="tabAst" class="astral-on">
     <div class="ou-inner">
       <h1>Mapa Astral</h1>
-      <p class="subtitle">Os 7 astros nas suas posições astronômicas reais, o mostrador de hora solar do local e, além do anel dos signos, o anel dos símbolos das constelações da aba Estrelas.</p>
+      <p class="subtitle">Os 7 astros nas suas posições astronômicas reais, o mostrador de hora solar do local e, além do anel dos signos, o anel das constelações da aba Estrelas — em símbolos ou em diagramas, como um disco de céu.</p>
 
       <div class="cl-ring-bar" role="group" aria-label="Anel das constelações">
         <label class="cl-chk"><input type="checkbox" id="clAnel" checked> Anel das constelações</label>
+        <div class="ou-pills" id="clAnelVista" role="group" aria-label="Como desenhar as constelações">
+          <button type="button" class="ou-pill active" data-v="simbolos" aria-pressed="true">✦ Símbolos</button>
+          <button type="button" class="ou-pill" data-v="diagramas" aria-pressed="false">☆ Diagramas</button>
+        </div>
         <div class="ou-pills" id="clAnelModo" role="group" aria-label="Quais constelações">
           <button type="button" class="ou-pill active" data-m="35" aria-pressed="true">35 da aba Estrelas</button>
           <button type="button" class="ou-pill" data-m="88" aria-pressed="false">Todas as 88</button>

@@ -269,7 +269,14 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-ev]'), function (b) { b.onclick = function () { evento(b.getAttribute('data-ev')); }; });
 
     /* anel das constelações */
-    $('clAnel').onchange = function () { CoelumRing.set({ on: this.checked }); $('clAnelModo').style.opacity = this.checked ? '1' : '.45'; };
+    $('clAnel').onchange = function () { CoelumRing.set({ on: this.checked }); $('clAnelModo').style.opacity = $('clAnelVista').style.opacity = this.checked ? '1' : '.45'; };
+    /* símbolos ⇄ diagramas */
+    Array.prototype.forEach.call($('clAnelVista').querySelectorAll('button'), function (b) {
+      b.onclick = function () {
+        CoelumRing.set({ view: b.getAttribute('data-v') });
+        Array.prototype.forEach.call($('clAnelVista').querySelectorAll('button'), function (x) { var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)); });
+      };
+    });
     Array.prototype.forEach.call($('clAnelModo').querySelectorAll('button'), function (b) {
       b.onclick = function () {
         CoelumRing.set({ mode: b.getAttribute('data-m') });

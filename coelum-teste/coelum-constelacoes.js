@@ -8,6 +8,11 @@
    referencial do zodíaco, do Sol, da Lua e dos planetas. Constelações longe da eclíptica
    (Ursa Maior, Cruzeiro do Sul…) aparecem na longitude em que a sua "projeção" cai.
    Cada símbolo traz um traço fino ligando-o à sua longitude exata na borda dos signos.
+   Duas vistas (botão "Símbolos / Diagramas" acima do mapa):
+     · "simbolos": o símbolo caligráfico de cada constelação num pequeno disco (vista original);
+     · "diagramas": o DIAGRAMA de cada constelação (as estrelas ligadas por linhas), em tamanho maior, sobre um
+       disco de céu noturno com estrelas de fundo — o anel das estrelas fixas vira uma representação do céu.
+       Os PNGs ficam em ../diagramas/ (um por constelação, ex.: Orion.png, UrsaMajor.png).
    Símbolos caligráficos: Denis Moskowitz (suberic.net), carregados do site de origem como
    na aba Estrelas do Calendarium. Se a imagem não carrega (sem internet), aparece a sigla IAU.
    ====================================================================== */
@@ -17,13 +22,24 @@
   /* Imagens dos símbolos: PNGs locais da pasta simbolos/ (um por constelação, ex.: Andromeda.png), já centralizados
      e ajustados ao círculo — dourado sobre transparente, para o disco escuro do mapa. Funcionam offline (cache do sw.js). */
   var SIMBOLOS_BASE = '../simbolos/';
+  /* Diagramas: PNGs 512×512 (figura dourada sobre fundo #0a0e14) em ../diagramas/. O nome do arquivo é o do símbolo sem o
+     sublinhado (Canes_Venatici.png → CanesVenatici.png). O fundo escuro é removido por um filtro SVG, para o céu aparecer por baixo. */
+  var DIAGRAMAS_BASE = '../diagramas/';
 
   var D2R = Math.PI / 180, EPS = 23.4392911 * D2R, PREC = 1.3969713;
   var R_BASE = 460;             /* borda externa do anel dos signos (círculo decorativo do mapa) */
   var RD = 16;                  /* raio do disco de cada símbolo */
   var IM = 2 * RD;              /* a imagem (quadrada, já centralizada no PNG) cobre o disco inteiro */
   var GAP = 2 * RD + 4;         /* distância entre as fileiras */
-  var cfg = { on: true, mode: '35' };
+  var cfg = { on: true, mode: '35', view: 'simbolos' };
+  var DIAG_IM = 92;             /* lado da imagem de cada diagrama (a figura quase enche o quadrado) */
+  var DIAG_FOOT = 0.84;         /* fração do lado usada como "pegada" na disposição: os cantos vazios podem se sobrepor */
+  /* Geometria por vista: raio do disco, lado da imagem, raio de colisão e distância entre as fileiras. */
+  function dims() {
+    if (cfg.view === 'diagramas') return { rd: DIAG_IM * DIAG_FOOT / 2, im: DIAG_IM, gap: DIAG_IM * DIAG_FOOT, pad: 6 };
+    return { rd: RD, im: IM, gap: GAP, pad: 8 };
+  }
+  var diag = function () { return cfg.view === 'diagramas'; };
 
   /* Centros aproximados (AR em horas, Dec em graus) das constelações que NÃO têm figura na esfera.
      São posições de referência (centro visual da constelação), boas a alguns graus — suficientes para um símbolo. */
@@ -80,14 +96,15 @@
      Como a precessão desloca TODAS as longitudes por igual, a disposição vale para qualquer data. ----- */
   var LAY = {};
   function layout() {
-    var key = cfg.mode;
+    var key = cfg.mode + '|' + cfg.view, D = dims();
     if (LAY[key]) return LAY[key];
     var items = list().slice().sort(function (p, q) { return p.lon0 - q.lon0; });
     var rows = [];                                   /* rows[k] = lista de longitudes já ocupadas */
+    var r0 = R_BASE + D.rd + D.pad;
     var placed = items.map(function (it) {
       var k = 0;
       for (;; k++) {
-        var r = R_BASE + RD + 8 + k * GAP, min = 2 * Math.asin(Math.min(1, (2 * RD + 3) / (2 * r))) / D2R;
+        var r = r0 + k * D.gap, min = 2 * Math.asin(Math.min(1, (2 * D.rd + 3) / (2 * r))) / D2R;
         rows[k] = rows[k] || [];
         var ok = rows[k].every(function (l) { return sep180(l, it.lon0) >= min; });
         if (ok) { rows[k].push(it.lon0); break; }
@@ -95,21 +112,27 @@
       return { c: it, row: k };
     });
     var nRows = rows.length;
-    LAY[key] = { placed: placed, rows: nRows, outer: R_BASE + RD + 8 + (nRows - 1) * GAP + RD + 8 };
+    LAY[key] = { placed: placed, rows: nRows, r0: r0, outer: r0 + (nRows - 1) * D.gap + D.rd + D.pad };
     return LAY[key];
   }
 
   /* ----- imagens: só entram no mapa depois de carregadas; senão, a sigla ----- */
   var IMG = {};
+  /* Nome do arquivo a partir do nome latino (Canis Major → Canis_Major.png; Boötes → Bootes.png). O campo "f" do catálogo
+     não serve: em 3 constelações (Scorpius, Capricornus, Hydra) ele difere do nome do arquivo. */
+  function arq(c) { return String(c.n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '_'); }
+  function imgUrl(c) {
+    return diag() ? DIAGRAMAS_BASE + encodeURIComponent(arq(c).replace(/_/g, '')) + '.png' : SIMBOLOS_BASE + encodeURIComponent(arq(c)) + '.png';
+  }
   function imgState(c) {
-    var s = IMG[c.f];
+    var url = imgUrl(c), s = IMG[url];
     if (s) return s.st;
-    s = IMG[c.f] = { st: 'load' };
+    s = IMG[url] = { st: 'load' };
     try {
       var im = new Image();
       im.onload = function () { s.st = 'ok'; refresh(); };
       im.onerror = function () { s.st = 'fail'; };
-      im.src = SIMBOLOS_BASE + encodeURIComponent(c.f) + '.png';
+      im.src = url;
     } catch (e) { s.st = 'fail'; }
     return s.st;
   }
@@ -124,33 +147,74 @@
 
   function hm(h) { var t = Math.round(h * 60), m = ((t % 1440) + 1440) % 1440; return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }
 
+  /* Estrelas de fundo do disco de céu (vista dos diagramas): posições fixas (longitude, fração do raio, tamanho, brilho),
+     sorteadas com uma semente — ficam sempre no mesmo lugar e giram junto com o anel. */
+  var SKY = null;
+  function skyStars() {
+    if (SKY) return SKY;
+    var seed = 20260101;
+    var rnd = function () { seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    SKY = [];
+    for (var i = 0; i < 420; i++) {
+      var m = rnd(), b = rnd();
+      SKY.push({ lon: rnd() * 360, u: rnd(), r: m > .97 ? 1.7 : m > .8 ? 1.15 : .65, o: .25 + .6 * b * b });
+    }
+    return SKY;
+  }
+
   /* Desenho do anel. G = { ang, P, f, ha, esc, zText } vindos de buildAstralSVG (ouranos-calc.js). */
   function svg(A, G) {
-    var L = layout(), T = (A.date.getTime() - Date.UTC(2000, 0, 1, 12)) / 864e5 / 36525;
+    var L = layout(), D = dims(), dg = diag(), T = (A.date.getTime() - Date.UTC(2000, 0, 1, 12)) / 864e5 / 36525;
     var f = G.f, ha = G.ha, esc = G.esc, out = '';
     var UI = "font-family:'Inter',system-ui,sans-serif";
-    /* faixa do anel */
-    out += '<path d="M500 ' + (500 - L.outer) + 'A' + L.outer + ' ' + L.outer + ' 0 1 1 499.9 ' + (500 - L.outer) + 'Z' +
-      'M500 ' + (500 - R_BASE) + 'A' + R_BASE + ' ' + R_BASE + ' 0 1 0 499.9 ' + (500 - R_BASE) + 'Z" fill-rule="evenodd" fill="' + ha('#4a7dd8', .05) + '"/>' +
-      '<circle cx="500" cy="500" r="' + L.outer + '" fill="none" stroke="' + ha('#c9a84c', .4) + '" stroke-width="1.2"/>';
-    var marks = '', discs = '';
+    var bandPath = 'M500 ' + (500 - L.outer) + 'A' + L.outer + ' ' + L.outer + ' 0 1 1 499.9 ' + (500 - L.outer) + 'Z' +
+      'M500 ' + (500 - R_BASE) + 'A' + R_BASE + ' ' + R_BASE + ' 0 1 0 499.9 ' + (500 - R_BASE) + 'Z';
+    /* faixa do anel — na vista dos diagramas é um disco de céu noturno (degradê + estrelas de fundo) */
+    if (dg) {
+      out += '<defs><radialGradient id="cmSky" gradientUnits="userSpaceOnUse" cx="500" cy="500" r="' + L.outer + '">' +
+        '<stop offset="' + (R_BASE / L.outer).toFixed(3) + '" stop-color="#12203a"/><stop offset=".6" stop-color="#0b1426"/><stop offset="1" stop-color="#060a14"/></radialGradient>' +
+        /* tira o fundo escuro (#0a0e14) dos PNG: o brilho vira transparência, e fica só a figura dourada */
+        '<filter id="cmSkyKey" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1.4 1.4 1.4 0 -0.62"/></filter></defs>' +
+        '<path d="' + bandPath + '" fill-rule="evenodd" fill="url(#cmSky)"/>';
+      var stars = '', span = L.outer - R_BASE - 6;
+      skyStars().forEach(function (s) {
+        var p = G.P(R_BASE + 3 + s.u * span, G.ang(s.lon));
+        stars += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + s.r + '" fill="' + ha('#dfe9ff', s.o) + '"/>';
+      });
+      out += stars + '<circle cx="500" cy="500" r="' + L.outer + '" fill="none" stroke="' + ha('#c9a84c', .5) + '" stroke-width="1.4"/>';
+    } else {
+      out += '<path d="' + bandPath + '" fill-rule="evenodd" fill="' + ha('#4a7dd8', .05) + '"/>' +
+        '<circle cx="500" cy="500" r="' + L.outer + '" fill="none" stroke="' + ha('#c9a84c', .4) + '" stroke-width="1.2"/>';
+    }
+    var marks = '', discs = '', imgs = '', sun = '', fb = '';
     L.placed.forEach(function (pl) {
-      var c = pl.c, lon = norm(c.lon0 + PREC * T), a = G.ang(lon), r = R_BASE + RD + 8 + pl.row * GAP;
+      var c = pl.c, lon = norm(c.lon0 + PREC * T), a = G.ang(lon), r = L.r0 + pl.row * D.gap;
       var t1 = G.P(G.rS1 || 452, a), t2 = G.P(R_BASE, a), ctr = G.P(r, a);
       var near = sep180(lon, A.sunLon) <= 4;
-      marks += '<line x1="' + f(t1[0]) + '" y1="' + f(t1[1]) + '" x2="' + f(ctr[0]) + '" y2="' + f(ctr[1]) + '" stroke="' + ha('#c9a84c', pl.row ? .28 : .4) + '" stroke-width="1"/>' +
+      marks += '<line x1="' + f(t1[0]) + '" y1="' + f(t1[1]) + '" x2="' + f(ctr[0]) + '" y2="' + f(ctr[1]) + '" stroke="' + ha('#c9a84c', dg ? (pl.row ? .16 : .3) : (pl.row ? .28 : .4)) + '" stroke-width="1"/>' +
         '<line x1="' + f(t1[0]) + '" y1="' + f(t1[1]) + '" x2="' + f(t2[0]) + '" y2="' + f(t2[1]) + '" stroke="' + ha('#e8dcc0', .85) + '" stroke-width="1.8" stroke-linecap="round"/>';
       var info = c.p + ' (' + c.n + ' · ' + c.a + ') — centro em ' + G.zText(lon) + ' (longitude eclíptica de hoje) · AR ' + hm(c.ra) + ' · Dec ' +
         (c.dec < 0 ? '−' : '+') + Math.abs(c.dec).toFixed(0) + '°' + (c.fig ? '' : ' (posição aproximada)') + (near ? ' · o Sol passa por aqui' : '');
-      var st = imgState(c);
-      discs += '<g data-info="' + esc(info) + '"><circle cx="' + f(ctr[0]) + '" cy="' + f(ctr[1]) + '" r="' + RD + '" fill="#0a0e14" stroke="' +
-        (near ? '#f3d08a' : ha('#c9a84c', .85)) + '" stroke-width="' + (near ? 3 : 1.2) + '"' + (near ? ' filter="url(#aGlow)"' : '') + '/>' +
-        (st === 'ok'
-          ? '<image href="' + esc(SIMBOLOS_BASE + encodeURIComponent(c.f) + '.png') + '" x="' + f(ctr[0] - IM / 2) + '" y="' + f(ctr[1] - IM / 2) + '" width="' + IM + '" height="' + IM + '" preserveAspectRatio="xMidYMid meet"/>'
-          : '<text x="' + f(ctr[0]) + '" y="' + f(ctr[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#c9a84c" style="' + UI + '">' + esc(c.a) + '</text>') +
-        '</g>';
+      var st = imgState(c), ok = st === 'ok';
+      if (dg) {
+        var h = D.im / 2;
+        if (near) sun += '<circle cx="' + f(ctr[0]) + '" cy="' + f(ctr[1]) + '" r="' + f(h * .9) + '" fill="' + ha('#f3d08a', .1) + '" stroke="#f3d08a" stroke-width="2.4" filter="url(#aGlow)"/>';
+        if (ok) imgs += '<image class="cm-diag" href="' + esc(imgUrl(c)) + '" x="' + f(ctr[0] - h) + '" y="' + f(ctr[1] - h) + '" width="' + D.im + '" height="' + D.im + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        else fb += '<text x="' + f(ctr[0]) + '" y="' + f(ctr[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#c9a84c" style="' + UI + '">' + esc(c.a) + '</text>';
+        /* alvo do mouse/toque (transparente) */
+        discs += '<g data-info="' + esc(info) + '"><circle cx="' + f(ctr[0]) + '" cy="' + f(ctr[1]) + '" r="' + f(D.rd) + '" fill="rgba(0,0,0,0)"/></g>';
+      } else {
+        discs += '<g data-info="' + esc(info) + '"><circle cx="' + f(ctr[0]) + '" cy="' + f(ctr[1]) + '" r="' + RD + '" fill="#0a0e14" stroke="' +
+          (near ? '#f3d08a' : ha('#c9a84c', .85)) + '" stroke-width="' + (near ? 3 : 1.2) + '"' + (near ? ' filter="url(#aGlow)"' : '') + '/>' +
+          (ok
+            ? '<image href="' + esc(imgUrl(c)) + '" x="' + f(ctr[0] - IM / 2) + '" y="' + f(ctr[1] - IM / 2) + '" width="' + IM + '" height="' + IM + '" preserveAspectRatio="xMidYMid meet"/>'
+            : '<text x="' + f(ctr[0]) + '" y="' + f(ctr[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#c9a84c" style="' + UI + '">' + esc(c.a) + '</text>') +
+          '</g>';
+      }
     });
-    return out + marks + discs;
+    /* diagramas: todos passam juntos por um único filtro (tira o fundo escuro), por cima das linhas e sob os alvos */
+    if (dg) imgs = sun + '<g filter="url(#cmSkyKey)">' + imgs + '</g>' + fb;
+    return out + marks + imgs + discs;
   }
 
   window.CoelumRing = {
@@ -158,10 +222,11 @@
     outer: function () { return layout().outer; },
     rows: function () { return layout().rows; },
     count: function () { return layout().placed.length; },
-    config: function () { return { on: cfg.on, mode: cfg.mode }; },
+    config: function () { return { on: cfg.on, mode: cfg.mode, view: cfg.view }; },
     set: function (o) {
       if (o && 'on' in o) cfg.on = !!o.on;
       if (o && (o.mode === '35' || o.mode === '88')) cfg.mode = o.mode;
+      if (o && (o.view === 'simbolos' || o.view === 'diagramas')) cfg.view = o.view;
       try { if (typeof Ouranos !== 'undefined' && Ouranos.astralRefresh) Ouranos.astralRefresh(); } catch (e) { /* ignora */ }
     },
     list: list,

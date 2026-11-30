@@ -10,3 +10,6 @@ Os demais módulos (ouranos-data, astral-calc, astral-vista, mansoes-*, CSS) sã
 Fora desta pasta: coelum-teste.js e coelum-teste.css (botão e tela), alterações em index.html, sw.js e scripts/gerar-sw.js.
 
 Símbolos: PNGs locais em ../simbolos/ (pasta simbolos/ na raiz do app, um arquivo por constelação), recoloridos (dourado sobre transparente) e já centralizados/ajustados ao círculo. Entram no cache do sw.js (scripts/gerar-sw.js, PASTAS_EXTRAS).
+
+Diagramas: PNGs locais em ../diagramas/ (pasta diagramas/ na raiz do app, um arquivo por constelação, nome sem sublinhado: Orion.png, UrsaMajor.png, CanesVenatici.png...). São 512x512, figura dourada sobre fundo #0a0e14; o fundo é removido por um filtro SVG (coelum-constelacoes.js) para o disco de céu aparecer por baixo. Também entram no cache do sw.js (PASTAS_EXTRAS).
+Na aba Mapa Astral, o botão "Símbolos / Diagramas" troca a vista do anel das constelações (CoelumRing.set({ view: 'simbolos' | 'diagramas' })).

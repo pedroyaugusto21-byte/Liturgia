@@ -90,7 +90,7 @@ function buildLegend() {
   legendEl.appendChild(n);
   if (window.CoelumRing) {
     const n2 = document.createElement('p'); n2.className = 'ou-note';
-    n2.textContent = 'Anel das constelações (além do anel dos signos): o símbolo de cada constelação fica na longitude eclíptica do seu centro, já com a precessão da data. O traço liga o símbolo à sua longitude exata; o contorno dourado marca a constelação por onde o Sol passa.';
+    n2.textContent = 'Anel das constelações (além do anel dos signos): o símbolo de cada constelação fica na longitude eclíptica do seu centro, já com a precessão da data. O traço liga o símbolo à sua longitude exata; o contorno dourado marca a constelação por onde o Sol passa. No modo Diagramas, o anel vira um disco de céu noturno e cada constelação aparece como a sua figura de estrelas ligadas por linhas (as estrelas miúdas ao fundo são só ambientação).';
     legendEl.appendChild(n2);
   }
 }

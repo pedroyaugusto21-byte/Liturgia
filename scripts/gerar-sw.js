@@ -29,8 +29,8 @@ const verificar = process.argv.includes('--verificar');
    Entram no cache junto com tudo o que elas referenciam (resolvido a partir da pasta de cada página). */
 const PAGINAS_EXTRAS = ['coelum-teste/index.html'];
 /* Pastas inteiras cujos arquivos são carregados por JavaScript (não aparecem em <img>/<link> do HTML) e precisam
-   estar no cache para o app funcionar offline — ex.: simbolos/ (PNGs das 88 constelações). */
-const PASTAS_EXTRAS = ['simbolos'];
+   estar no cache para o app funcionar offline — ex.: simbolos/ e diagramas/ (PNGs das 88 constelações). */
+const PASTAS_EXTRAS = ['simbolos', 'diagramas'];
 
 const lerTxt = (rel) => fs.readFileSync(path.join(RAIZ, rel), 'utf8');
 const existe = (rel) => { try { return fs.statSync(path.join(RAIZ, rel)).isFile(); } catch (e) { return false; } };
