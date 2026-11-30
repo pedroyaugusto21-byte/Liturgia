@@ -268,7 +268,7 @@ function buildLegend(){
 function buildCatalog(){
   const grid=document.getElementById('ou-cat-grid');
   grid.innerHTML=SYMBOL_CATALOG.map(c=>`<figure class="ou-cat">
-    <span class="ou-cat-sym"><img src="https://www.suberic.net/~dmm/astro/img/calli/${esc(c.f)}.png" alt="Símbolo da constelação ${esc(c.n)}" width="34" height="34" loading="lazy"></span>
+    <span class="ou-cat-sym"><img src="simbolos/${esc(c.f)}.png" alt="Símbolo da constelação ${esc(c.n)}" width="56" height="56" loading="lazy" decoding="async"></span>
     <figcaption><b>${esc(c.a)}</b>${esc(c.p)}<em>${esc(c.n)}</em></figcaption>
   </figure>`).join('');
 }

@@ -14,15 +14,14 @@
 (function () {
   'use strict';
 
-  /* De onde vêm as imagens dos símbolos. Para usar offline, baixe os PNGs do suberic.net para uma
-     pasta "simbolos" ao lado do index.html (um arquivo por constelação, ex.: simbolos/Andromeda.png)
-     e troque para 'simbolos/'. (Verifique a licença com o autor antes de redistribuir as imagens.) */
-  var SIMBOLOS_BASE = 'https://www.suberic.net/~dmm/astro/img/calli/';
+  /* Imagens dos símbolos: PNGs locais da pasta simbolos/ (um por constelação, ex.: Andromeda.png), já centralizados
+     e ajustados ao círculo — dourado sobre transparente, para o disco escuro do mapa. Funcionam offline (cache do sw.js). */
+  var SIMBOLOS_BASE = 'simbolos/';
 
   var D2R = Math.PI / 180, EPS = 23.4392911 * D2R, PREC = 1.3969713;
   var R_BASE = 460;             /* borda externa do anel dos signos (círculo decorativo do mapa) */
-  var IM = 26;                  /* lado da imagem quadrada do símbolo */
-  var RD = IM * Math.SQRT1_2;   /* raio do disco = meia diagonal do quadrado: as 4 pontas da imagem encostam na borda do círculo */
+  var RD = 16;                  /* raio do disco de cada símbolo */
+  var IM = 2 * RD;              /* a imagem (quadrada, já centralizada no PNG) cobre o disco inteiro */
   var GAP = 2 * RD + 4;         /* distância entre as fileiras */
   var cfg = { on: true, mode: '35' };
 
@@ -144,11 +143,11 @@
       var info = c.p + ' (' + c.n + ' · ' + c.a + ') — centro em ' + G.zText(lon) + ' (longitude eclíptica de hoje) · AR ' + hm(c.ra) + ' · Dec ' +
         (c.dec < 0 ? '−' : '+') + Math.abs(c.dec).toFixed(0) + '°' + (c.fig ? '' : ' (posição aproximada)') + (near ? ' · o Sol passa por aqui' : '');
       var st = imgState(c);
-      discs += '<g data-info="' + esc(info) + '"><circle cx="' + f(ctr[0]) + '" cy="' + f(ctr[1]) + '" r="' + RD + '" fill="#f2ece0" stroke="' +
+      discs += '<g data-info="' + esc(info) + '"><circle cx="' + f(ctr[0]) + '" cy="' + f(ctr[1]) + '" r="' + RD + '" fill="#0a0e14" stroke="' +
         (near ? '#f3d08a' : ha('#c9a84c', .85)) + '" stroke-width="' + (near ? 3 : 1.2) + '"' + (near ? ' filter="url(#aGlow)"' : '') + '/>' +
         (st === 'ok'
-          ? '<image href="' + esc(SIMBOLOS_BASE + encodeURIComponent(c.f) + '.png') + '" x="' + f(ctr[0] - IM / 2) + '" y="' + f(ctr[1] - IM / 2) + '" width="' + IM + '" height="' + IM + '" preserveAspectRatio="xMidYMid meet" style="mix-blend-mode:multiply"/>'
-          : '<text x="' + f(ctr[0]) + '" y="' + f(ctr[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#3b3426" style="' + UI + '">' + esc(c.a) + '</text>') +
+          ? '<image href="' + esc(SIMBOLOS_BASE + encodeURIComponent(c.f) + '.png') + '" x="' + f(ctr[0] - IM / 2) + '" y="' + f(ctr[1] - IM / 2) + '" width="' + IM + '" height="' + IM + '" preserveAspectRatio="xMidYMid meet"/>'
+          : '<text x="' + f(ctr[0]) + '" y="' + f(ctr[1]) + '" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#c9a84c" style="' + UI + '">' + esc(c.a) + '</text>') +
         '</g>';
     });
     return out + marks + discs;

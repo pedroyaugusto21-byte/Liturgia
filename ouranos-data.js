@@ -29,7 +29,7 @@
        n: "Andromeda"       nome latino
        p: "Andrômeda"       nome em pt-BR
        f: "Andromeda" }     nome-base do arquivo do símbolo caligráfico
-     O símbolo é carregado do site de origem, https://www.suberic.net/~dmm/astro/img/calli/<f>.png
+     O símbolo é o PNG local simbolos/<f>.png (versão recolorida, centralizada no círculo, dos símbolos do site de origem)
      (ouranos.js, buildCatalog). Como é imagem de outro site, NÃO entra no cache do service worker
      (só arquivos da mesma origem e Google Fonts entram) e não aparece offline.
 
