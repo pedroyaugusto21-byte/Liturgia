@@ -9,4 +9,4 @@ Os demais módulos (ouranos-data, astral-calc, astral-vista, mansoes-*, CSS) sã
 
 Fora desta pasta: coelum-teste.js e coelum-teste.css (botão e tela), alterações em index.html, sw.js e scripts/gerar-sw.js.
 
-Símbolos offline: baixe os PNGs do suberic.net para coelum-teste/simbolos/ e troque SIMBOLOS_BASE em coelum-constelacoes.js.
+Símbolos: PNGs locais em ../simbolos/ (pasta simbolos/ na raiz do app, um arquivo por constelação), recoloridos (dourado sobre transparente) e já centralizados/ajustados ao círculo. Entram no cache do sw.js (scripts/gerar-sw.js, PASTAS_EXTRAS).
