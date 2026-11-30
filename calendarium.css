@@ -292,8 +292,8 @@
   #ouranosView .ou-catalog[open] summary::after { content: ' −'; }
   #ouranosView .ou-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 1rem 0 .6rem; }
   #ouranosView .ou-cat { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 10px; border: 1px solid var(--ou-border); border-radius: 10px; background: rgba(255,255,255,.02); }
-  #ouranosView .ou-cat-sym { width: 46px; height: 46px; border-radius: 50%; background: #f2ece0; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
-  #ouranosView .ou-cat-sym img { width: 34px; height: 34px; display: block; }
+  #ouranosView .ou-cat-sym { --sq: 34px; /* lado da imagem quadrada */ width: calc(var(--sq) * 1.41421356); height: calc(var(--sq) * 1.41421356); /* diâmetro = diagonal do quadrado: as 4 pontas encostam na borda do círculo */ border-radius: 50%; background: #f2ece0; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  #ouranosView .ou-cat-sym img { width: var(--sq); height: var(--sq); display: block; mix-blend-mode: multiply; }
   #ouranosView .ou-cat figcaption { text-align: center; font-size: .6rem; line-height: 1.35; color: var(--ou-text); }
   #ouranosView .ou-cat figcaption b { display: block; font-family: monospace; font-size: .6rem; color: var(--ou-primary); }
   #ouranosView .ou-cat figcaption em { display: block; font-style: normal; color: var(--ou-muted); font-size: .55rem; }
