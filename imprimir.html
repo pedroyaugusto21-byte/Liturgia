@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendário impresso — Calendarium</title>
+<meta name="theme-color" content="#0a0e14">
+<link rel="icon" href="assets/img/monograma-dourado-1x-50px.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="imprimir.css">
+</head>
+<body>
+<a class="pular" href="#folha">Ir para a folha do calendário</a>
+<div class="painel" id="painel">
+  <a class="voltar" href="index.html">← Voltar ao Calendarium</a>
+  <h1>Calendário impresso do ano litúrgico</h1>
+  <p class="dica">Escolha o ano e o papel, confira a prévia e toque em Imprimir. Na janela de impressão, escolha “Paisagem”, margens padrão e, se quiser o fundo escuro, ligue “Gráficos de plano de fundo”.</p>
+  <div class="ctl">
+    <div class="ctl-grupo">
+      <label for="ano">Ano (início em março)</label>
+      <div class="ctl-linha">
+        <button type="button" class="btn" id="anoMenos" aria-label="Ano anterior">‹</button>
+        <input type="number" id="ano" min="1900" max="2200" step="1" inputmode="numeric">
+        <button type="button" class="btn" id="anoMais" aria-label="Próximo ano">›</button>
+      </div>
+    </div>
+    <fieldset class="ctl-grupo" id="gHemi"><legend>Hemisfério</legend>
+      <label class="op"><input type="radio" name="hemi" value="sul"> Sul</label>
+      <label class="op"><input type="radio" name="hemi" value="norte"> Norte</label>
+    </fieldset>
+    <fieldset class="ctl-grupo" id="gPapel"><legend>Papel</legend>
+      <label class="op"><input type="radio" name="papel" value="a4"> A4</label>
+      <label class="op"><input type="radio" name="papel" value="a3"> A3</label>
+    </fieldset>
+    <div class="ctl-grupo">
+      <label class="op"><input type="checkbox" id="pessoais"> Incluir minhas festas pessoais</label>
+      <p class="mini">Só as festas guardadas neste aparelho.</p>
+    </div>
+    <div class="ctl-grupo">
+      <label for="mesCircular">Disco litúrgico do mês</label>
+      <select id="mesCircular" class="select">
+        <option value="0">Janeiro</option><option value="1">Fevereiro</option><option value="2">Março</option><option value="3">Abril</option><option value="4">Maio</option><option value="5">Junho</option><option value="6">Julho</option><option value="7">Agosto</option><option value="8">Setembro</option><option value="9">Outubro</option><option value="10">Novembro</option><option value="11">Dezembro</option>
+      </select>
+      <p class="mini">O disco reproduz o mesmo mostrador da aba Mistérios, sem ponteiros, para o mês civil escolhido.</p>
+    </div>
+    <button type="button" class="btn btn-ok" id="imprimir">Imprimir</button>
+  </div>
+  <p class="estado" id="estado" role="status" aria-live="polite"></p>
+</div>
+
+<div class="prev" id="prev">
+  <main class="folha" id="folha" data-papel="a4" tabindex="-1" aria-label="Folha do calendário impresso"></main>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-nova" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" fill="currentColor"/></symbol>
+    <symbol id="i-cheia" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-qc" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M6 1.4A4.6 4.6 0 0 1 6 10.6Z" fill="currentColor"/></symbol>
+    <symbol id="i-qm" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M6 1.4A4.6 4.6 0 0 0 6 10.6Z" fill="currentColor"/></symbol>
+    <symbol id="i-festa" viewBox="0 0 12 12"><path d="M6 .8 7.5 4.5 11.4 4.8 8.4 7.3 9.3 11.1 6 9 2.7 11.1 3.6 7.3.6 4.8 4.5 4.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-pessoal" viewBox="0 0 12 12"><path d="M6 1 11 6 6 11 1 6Z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<script src="coelum-tz.js"></script>
+<script src="ouranos-data.js"></script>
+<script src="store.js"></script>
+<script src="festas.js"></script>
+<script src="ouranos-calc.js"></script>
+<script src="liturgy.js"></script>
+<script src="mansoes-dados.js"></script>
+<script src="mansoes-lunares.js"></script>
+<script src="imprimir.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+/* Calendário impresso (8.1.2). Tamanhos em em: a folha inteira escala com o papel (A4 = 3 mm por em; A3 = 4,24 mm). */
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; background: #e9e4d8; color: #2b2418; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pular { position: absolute; left: 8px; top: -60px; background: #fff; color: #000; padding: 8px 12px; z-index: 5; }
+.pular:focus { top: 8px; }
+
+/* ---- painel (só na tela) ---- */
+.painel { max-width: 62rem; margin: 0 auto; padding: 16px 16px 8px; font-family: 'Inter', system-ui, sans-serif; font-size: .92rem; color: #2b2418; }
+.painel h1 { font: 600 1.25rem 'Cinzel', serif; margin: .5rem 0; letter-spacing: .04em; }
+.voltar { color: #6b5316; }
+.dica { margin: 0 0 12px; line-height: 1.45; max-width: 46rem; }
+.ctl { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; }
+.ctl-grupo { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ctl-grupo legend, .ctl-grupo > label[for] { display: block; font-weight: 600; margin-bottom: 4px; padding: 0; }
+.ctl-linha { display: flex; gap: 6px; }
+.op { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; min-height: 44px; }
+.op input { width: 20px; height: 20px; }
+.mini { margin: 0; font-size: .78rem; color: #5b4f38; }
+#ano { width: 6.5rem; min-height: 44px; font: inherit; text-align: center; border: 1px solid #8a6a1f; border-radius: 8px; background: #fffdf7; color: inherit; }
+.btn { min-height: 44px; min-width: 44px; padding: 6px 16px; border: 1px solid #8a6a1f; border-radius: 22px; background: #fffdf7; color: #2b2418; font: 500 .95rem 'Inter', system-ui, sans-serif; cursor: pointer; }
+.btn-ok { background: #8a6a1f; color: #fff; }
+.btn:focus-visible, input:focus-visible, .voltar:focus-visible { outline: 3px solid #1b5fd0; outline-offset: 2px; }
+.estado { min-height: 1.3em; margin: 8px 0 0; font-size: .82rem; color: #5b4f38; }
+
+/* ---- prévia ---- */
+.prev { padding: 8px 4px 32px; overflow: auto; }
+.folha { --papel: #fbf7ee; --tinta: #2b2418; --ouro: #7d5f16; --linha: #cdbf9d; --suave: #6a5c40; --fase: #3b3322; --azul: #1f5fa8; --cel: #fffdf7; --vazio: #efe8d6;
+  margin: 0 auto; background: var(--papel); color: var(--tinta); box-shadow: 0 2px 14px rgba(0,0,0,.25); padding: 0 0 0; font-size: 3mm; line-height: 1.15; }
+.folha[data-papel="a4"] { width: 297mm; height: 209mm; font-size: 3mm; padding: 7mm 8mm 5mm; }
+.folha[data-papel="a3"] { width: 420mm; height: 296mm; font-size: 4.24mm; padding: 10mm 11mm 7mm; }
+.folha { display: flex; flex-direction: column; overflow: hidden; }
+.folha > * { flex: none; }
+.folha > .grade { flex: 1 1 auto; max-height: 100%; }
+
+.cab { display: flex; align-items: center; gap: 1.2em; border-bottom: .12em solid var(--ouro); padding-bottom: .5em; margin-bottom: .6em; }
+.marca { display: flex; align-items: center; gap: .6em; font: 600 1.25em 'Cinzel', serif; letter-spacing: .18em; color: var(--ouro); }
+.marca img { height: 3em; width: auto; }
+.tit h2 { margin: 0; font: 600 1.9em 'Cinzel', serif; letter-spacing: .06em; color: var(--ouro); }
+.tit p { margin: .15em 0 0; font-size: 1.05em; color: var(--suave); }
+
+.grade { width: 100%; border-collapse: collapse; table-layout: fixed; flex: 1 1 auto; min-height: 0; }
+.grade th, .grade td { border: .06em solid var(--linha); padding: 0; text-align: center; }
+.grade thead th { font: 600 .8em 'Inter', system-ui, sans-serif; color: var(--ouro); height: 1.9em; background: transparent; }
+.grade th.rot { width: 17.5em; text-align: left; }
+.grade tbody th.rot { padding: 0 .5em; font-weight: 400; background: transparent; color: var(--tinta); }
+.grade tbody tr { height: 3em; }
+.rot { white-space: nowrap; }
+.rot .selo { display: inline-flex; align-items: center; justify-content: center; width: 2.1em; height: 2.1em; margin-right: .5em; vertical-align: middle; color: var(--ouro); }
+.rot .num { display: inline-flex; width: 1.9em; height: 1.9em; border: .1em solid var(--ouro); border-radius: 50%; align-items: center; justify-content: center; font: 600 .9em 'Inter', system-ui, sans-serif; }
+.m13 { width: 2.1em; height: 2.1em; }
+.rot .rt { display: inline-block; vertical-align: middle; line-height: 1.1; }
+.rot b { display: block; font-size: 1.02em; font-weight: 600; }
+.rot small { display: block; font: 400 .78em 'Inter', system-ui, sans-serif; color: var(--suave); }
+
+.grade td.d { position: relative; background: var(--cel); font-family: 'Inter', system-ui, sans-serif; }
+.grade td.d .n { font-size: .95em; font-weight: 500; }
+.grade td.d .mm { position: absolute; left: .15em; top: .05em; font-size: .52em; text-transform: uppercase; color: var(--ouro); font-weight: 700; letter-spacing: .04em; }
+.grade td.d .ic.fase { position: absolute; right: .12em; top: .1em; width: .85em; height: .85em; color: var(--fase); }
+.grade td.vazio { background: repeating-linear-gradient(135deg, var(--vazio) 0 .25em, transparent .25em .5em); }
+.grade td.f-nova { background: color-mix(in srgb, var(--ouro) 14%, var(--cel)); }
+.grade td.f-cheia { background: color-mix(in srgb, var(--ouro) 8%, var(--cel)); }
+.grade td.fest { outline: .16em solid var(--ouro); outline-offset: -.16em; }
+.grade td .fn, .grade td .pn { position: absolute; bottom: .05em; font-size: .56em; font-weight: 700; display: inline-flex; align-items: center; gap: .1em; }
+.grade td .fn { left: .15em; color: var(--ouro); }
+.grade td .pn { right: .15em; color: var(--azul); }
+.grade td .fn .ic, .grade td .pn .ic { width: .95em; height: .95em; }
+.grade tr.treze th.rot { background: color-mix(in srgb, var(--ouro) 10%, transparent); }
+
+.leg { display: grid; grid-template-columns: 1fr 1.7fr 1.3fr; gap: 1.4em; margin-top: .7em; font-size: .92em; }
+.leg h3 { margin: 0 0 .25em; font: 600 .9em 'Cinzel', serif; letter-spacing: .08em; color: var(--ouro); text-transform: uppercase; }
+.leg ul, .leg ol { list-style: none; margin: 0; padding: 0; }
+.leg li { margin: .12em 0; line-height: 1.2; }
+.leg .ic { width: .95em; height: .95em; vertical-align: -.1em; color: var(--ouro); }
+.leg .fases .ic { color: var(--fase); }
+.leg .pessoais .ic { color: var(--azul); }
+.leg .festas { columns: 1; }
+.leg .festas li small { color: var(--suave); font: 400 .82em 'Inter', system-ui, sans-serif; }
+.leg .pessoais b { color: var(--azul); }
+.leg .nota { margin: .4em 0 0; font-size: .88em; color: var(--suave); line-height: 1.25; }
+.rod { margin-top: auto; padding-top: .4em; border-top: .06em solid var(--linha); font: 400 .72em 'Inter', system-ui, sans-serif; color: var(--suave); text-align: center; }
+
+/* ---- impressão ---- */
+@media print {
+  html, body { background: none; height: auto; overflow: hidden; }
+  .painel, .pular { display: none !important; }
+  .prev { padding: 0; overflow: visible; }
+  .folha { box-shadow: none; margin: 0; zoom: 1 !important; break-after: avoid; page-break-after: avoid; }
+}
+@media (max-width: 640px) { .painel { font-size: .95rem; } }
+
+/* ---------- roda circular mensal ---------- */
+.roda-pagina { width: 297mm; min-height: 209mm; margin: 12px auto 32px; padding: 12mm 14mm; background: var(--papel, #fbf7ee); color: var(--tinta, #2b2418); box-shadow: 0 2px 14px rgba(0,0,0,.25); }
+.roda-impressa { margin-top: 0; padding-top: 1em; border-top: 1px solid rgba(201,164,92,.22); break-inside: avoid; }
+.roda-impressa h3 { margin: 0 0 .15em; font-family: Cinzel, serif; font-size: 1.15em; letter-spacing: .04em; color: #c9a84c; }
+.roda-impressa .roda-sub { margin: 0 0 .7em; font-size: .82em; opacity: .72; }
+.roda-impressa .roda-wrap { display: flex; justify-content: center; }
+.roda-impressa svg { width: min(72vw, 235mm); height: auto; max-height: 118mm; display: block; }
+.roda-impressa svg.clock { aspect-ratio: 1 / 1; }
+.roda-impressa .roda-legenda { display: flex; justify-content: center; gap: 1.2em; flex-wrap: wrap; margin-top: .45em; font-size: .68em; opacity: .8; }
+.select { min-width: 10rem; padding: .35rem .5rem; border: 1px solid rgba(201,164,92,.35); border-radius: 6px; background: #101722; color: #efe6d2; font: inherit; }
+@media print {
+  .roda-pagina { page-break-before: always; break-before: page; width: 297mm; min-height: 209mm; margin: 0; padding: 12mm 14mm; box-shadow: none; }
+  .roda-impressa { margin-top: 0; }
+  .roda-impressa svg { width: 125mm; max-height: 125mm; }
+  .roda-impressa .roda-legenda { font-size: 7pt; }
+}

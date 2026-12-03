@@ -191,7 +191,7 @@ function buildAstralCards(A){
    `force` ignora a verificação (troca de modo, nova localização, ações do painel de tempo).
    C1: depois de desenhar, entrega o mesmo A ao painel do astral.js (AstralPanel.frame), que
    atualiza o relógio e a leitura sem recalcular nada nem manter um laço próprio. */
-let astralKey='';
+let astralKey='',astralUltimo=null;
 function renderAstral(force){
   const host=document.getElementById('ou-astral-svg');if(!host)return;
   const A=computeAstral(window.AstralClock?AstralClock.date():new Date(),loc);
@@ -200,6 +200,7 @@ function renderAstral(force){
   if(force||key!==astralKey){
     astralKey=key;
     host.innerHTML=buildAstralSVG(A);
+    astralUltimo=A;
     document.getElementById('ou-astral-grid').innerHTML=buildAstralCards(A);
     if(window.MansoesLunares){try{MansoesLunares.setAstral(A.date,A.bodies[0].lon);}catch(e){}}
     astralInfoText=`✦ Mapa astral · ${fmtH(A.civilH)} (hora solar ${fmtH(A.solarH)}) · ☉ ${zText(A.sunLon)}`;
@@ -408,6 +409,17 @@ return {
   /* usado pelo astral.js após mudar o relógio: redesenha já (sem esperar o animLoop) */
   /* estado visual (zoom, ângulos, modo) e resolução do canvas: usado pelos testes de redimensionamento */
   estadoVisual(){return {zoom:state.zoom,aX:state.aX,aY:state.aY,mode:state.viewMode,escala:kCanvas,canvasW:canvas.width,canvasH:canvas.height,ephDate:state.ephDate.toISOString()};},
+  /* Dados do mapa que está na tela, em texto, para a imagem compartilhável (compartilhar-mapa.js). Só lê; não calcula nada novo. */
+  astralAtual(){
+    const A=astralUltimo;if(!A)return null;
+    const p2=n=>String(n).padStart(2,'0'),d=A.date;
+    const lugar=loc.rotulo?loc.rotulo:(loc.lat!=null?`${Math.abs(loc.lat).toFixed(2)}°${loc.lat<0?'S':'N'}, ${Math.abs(loc.lon).toFixed(2)}°${loc.lon<0?'O':'L'}`:'local não informado (fuso do aparelho)');
+    return {
+      data:`${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`,hora:`${p2(d.getHours())}:${p2(d.getMinutes())}`,lugar,
+      fuso:window.CoelumTz&&CoelumTz.get?(CoelumTz.get()||''):'',
+      astros:A.bodies.map(b=>({nome:b.name,pos:`${b.z.deg}°${p2(b.z.min)}′ ${ZODIAC[b.z.sign].name}`,retro:!!b.retro}))
+    };
+  },
   astralRefresh(){if(state.active&&state.viewMode==='astral'){animLoop.lastA=performance.now();renderAstral(true);}},
   /* usados pelo painel "Local e fuso do mapa" (coelum-local.js) */
   tzSync,rebuildLegend:buildLegend,

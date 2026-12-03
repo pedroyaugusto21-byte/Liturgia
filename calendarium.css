@@ -142,6 +142,7 @@
   #liturgyView button { cursor: pointer; font-family: inherit; border: none; background: none; color: inherit; }
   #liturgyView .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 6px; font-size: 12px; border: 1px solid rgba(201,164,92,0.25); color: rgba(239,230,210,0.6); transition: background .15s; white-space: nowrap; }
   #liturgyView .btn:hover { background: rgba(201,164,92,0.1); }
+  #liturgyView a.btn { text-decoration: none; }
   #liturgyView .dawn-ctl { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
   #liturgyView .dawn-msg { margin: 0; font-size: 12px; line-height: 1.5; color: rgba(239,230,210,0.62); }
   #liturgyView .dawn-msg:empty { display: none; }
@@ -330,3 +331,25 @@
     .choice-btn:hover, .choice-btn:focus-visible, .nav-btn:hover, #menuBtn:hover, #lunarView .nav-btn:hover { transform: none; }
     .intro-ring { transform: none; }
   }
+/* Assinatura de monograma ao final de cada aba. */
+.aba-assinatura {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 64px;
+  padding: 18px 0 22px;
+}
+.aba-assinatura img {
+  width: 47px;
+  height: 50px;
+  object-fit: contain;
+  opacity: .9;
+  filter: drop-shadow(0 0 5px rgba(201,160,80,.22));
+}
+#lunarView .aba-assinatura { margin-top: 34px; }
+@media (max-width: 640px) {
+  .aba-assinatura { margin-top: 48px; padding-bottom: 16px; }
+}
+
+

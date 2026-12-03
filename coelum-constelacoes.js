@@ -167,8 +167,10 @@
     var L = layout(), D = dims(), dg = diag(), T = (A.date.getTime() - Date.UTC(2000, 0, 1, 12)) / 864e5 / 36525;
     var f = G.f, ha = G.ha, esc = G.esc, out = '';
     var UI = "font-family:'Inter',system-ui,sans-serif";
-    var bandPath = 'M500 ' + (500 - L.outer) + 'A' + L.outer + ' ' + L.outer + ' 0 1 1 499.9 ' + (500 - L.outer) + 'Z' +
-      'M500 ' + (500 - R_BASE) + 'A' + R_BASE + ' ' + R_BASE + ' 0 1 0 499.9 ' + (500 - R_BASE) + 'Z';
+    /* Dois círculos (anel externo e interno) como DUAS MEIAS-VOLTAS cada, de 180° (sweep igual), que não têm a ambiguidade de
+       um arco quase fechado (antes: ponto final a 0,1 do ponto de partida, que em alguns navegadores deslocava o centro e riscava uma faixa azul no topo). */
+    var circ = function (r, sweep) { return 'M500 ' + (500 - r) + 'A' + r + ' ' + r + ' 0 0 ' + sweep + ' 500 ' + (500 + r) + 'A' + r + ' ' + r + ' 0 0 ' + sweep + ' 500 ' + (500 - r) + 'Z'; };
+    var bandPath = circ(L.outer, 1) + circ(R_BASE, 0);   /* sentidos opostos + fill-rule evenodd: o miolo fica vazado */
     /* faixa do anel — na vista dos diagramas é um disco de céu noturno (degradê + estrelas de fundo) */
     if (dg) {
       out += '<defs><radialGradient id="cmSky" gradientUnits="userSpaceOnUse" cx="500" cy="500" r="' + L.outer + '">' +

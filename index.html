@@ -12,16 +12,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icone-lira-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icone-lira-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="application-version" content="8.1.1">
+<meta name="application-version" content="8.1.2">
 <meta name="theme-color" content="#0a0e14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Calendarium">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&family=Jost:wght@300;400;500&family=Noto+Sans+Symbols&family=Noto+Sans+Symbols+2&family=Raleway:wght@300;400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="astral.css">
 <link rel="stylesheet" href="calendarium.css">
+<link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="lembretes.css">
 <link rel="stylesheet" href="teurgica.css">
 <link rel="stylesheet" href="mansoes.css">
 <link rel="stylesheet" href="coelum.css">
@@ -139,8 +139,12 @@
               Personalizar
             </button>
           </div>
+          <div class="ctl-row">
+            <a class="btn btn-lyra" id="btnImprimir" href="imprimir.html">Calendário impresso</a>
+          </div>
         </div>
       </aside>
+      <div class="aba-assinatura" aria-hidden="true"><img src="assets/img/monograma-dourado-1x-50px.png" alt="" width="47" height="50"></div>
     </div>
   </div>
 
@@ -153,6 +157,7 @@
       <div class="myst-clock-wrap" id="mystClockdiv"></div>
       <div class="myst-list" id="mystList"></div>
       <div class="myst-local" id="mystLocal"></div>
+      <div id="lembretesBox"></div>
       <div class="myst-ritual">
         <h2>Ritualística Básica Órfica</h2>
         <ol>
@@ -173,6 +178,7 @@
           <li><span class="step-n">7</span><div class="step-body"><h3>Finalização</h3><p>Apagar o fogo sagrado, guardar os utensílios e selar o rito; retornar ao mundo profano transformado; o rito só acaba quando todos os objetos estão no lugar e a chama foi respeitosamente abafada com uma prece.</p></div></li>
         </ol>
       </div>
+      <div class="aba-assinatura" aria-hidden="true"><img src="assets/img/monograma-dourado-1x-50px.png" alt="" width="47" height="50"></div>
     </div>
   </div>
 
@@ -181,7 +187,7 @@
     <div class="app">
       <div class="card">
         <div class="header">
-          <span class="header-ornament">· · ·</span>
+          <span class="header-ornament" aria-hidden="true">· · ·</span>
           <h1>☽ Calendário Lunar ☾</h1>
           <div class="subtitle">Visualização das Fases da Lua em relação ao Mês civil</div>
         </div>
@@ -204,6 +210,7 @@
           <div class="mans-host"></div>
         </section>
         <div class="footer">Ciclo lunar · 29,53 dias · Cálculo astronômico</div>
+        <div class="aba-assinatura" aria-hidden="true"><img src="assets/img/monograma-dourado-1x-50px.png" alt="" width="47" height="50"></div>
       </div>
     </div>
   </div>
@@ -309,6 +316,7 @@
         <div class="ou-cat-grid" id="ou-cat-grid"></div>
         <p class="ou-credit">88 constelações · símbolos caligráficos de <a href="https://www.suberic.net/~dmm/astro/constellations.html" target="_blank" rel="noopener">Denis Moskowitz</a> (suberic.net)</p>
       </details>
+      <div class="aba-assinatura" aria-hidden="true"><img src="assets/img/monograma-dourado-1x-50px.png" alt="" width="47" height="50"></div>
     </div>
   </div>
 
@@ -316,6 +324,7 @@
   <div id="teurgicaView">
     <div class="teu-wrap">
       <h1>Teúrgica</h1>
+      <div class="aba-assinatura" aria-hidden="true"><img src="assets/img/monograma-dourado-1x-50px.png" alt="" width="47" height="50"></div>
     </div>
   </div>
 
@@ -350,6 +359,9 @@
 <script src="astral.js"></script>
 <script src="coelum-mapa.js"></script>
 <script src="coelum-local.js"></script>
+<script src="compartilhar-mapa.js"></script>
+<script src="tour.js"></script>
+<script src="lembretes.js"></script>
 <script src="atualizacao.js"></script>
 </body>
 </html>

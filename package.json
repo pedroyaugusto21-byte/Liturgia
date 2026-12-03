@@ -1,12 +1,12 @@
 {
   "name": "calendarium",
-  "version": "8.1.1",
+  "version": "8.1.2",
   "private": true,
   "description": "Calendarium (Liturgia): PWA estático. Este package.json serve apenas aos testes; o site não usa npm nem build.",
   "scripts": {
     "gerar-sw": "node scripts/gerar-sw.js",
     "verificar-sw": "node scripts/gerar-sw.js --verificar",
-    "test": "node scripts/gerar-sw.js --verificar && node teste-etapa1.js $PWD && node teste-etapa2.js $PWD && node tests/teste-amanhecer.js && node tests/teste-hemisferio.js && node tests/teste-disco.js && node tests/teste-simbolos.js && node tests/teste-fases.js && node tests/teste-monograma.js && node tests/teste-mapa-fuso.js && node tests/teste-redimensionar.js && node tests/teste-importar.js && node tests/teste-importar-e2e.js && node tests/teste-cripto.js && node tests/teste-nuvem-cripto.js && node tests/teste-identidade.js",
+    "test": "node scripts/gerar-sw.js --verificar && node teste-etapa1.js $PWD && node teste-etapa2.js $PWD && node tests/teste-amanhecer.js && node tests/teste-hemisferio.js && node tests/teste-disco.js && node tests/teste-simbolos.js && node tests/teste-fases.js && node tests/teste-monograma.js && node tests/teste-mapa-fuso.js && node tests/teste-arco-fantasma.js && node tests/teste-compartilhar-mapa.js && node tests/teste-tour.js && node tests/teste-ano-liturgico.js && node tests/teste-imprimir.js && node tests/teste-lembretes.js && node tests/teste-redimensionar.js && node tests/teste-importar.js && node tests/teste-importar-e2e.js && node tests/teste-cripto.js && node tests/teste-nuvem-cripto.js",
     "test:car": "node tests/teste-caracterizacao.js",
     "test:sw": "node tests/teste-sw.js",
     "test:etapa1": "node tests/teste-etapa1.js",

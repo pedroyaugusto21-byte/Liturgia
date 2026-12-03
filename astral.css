@@ -141,3 +141,10 @@
 /* ---------- mostrador da hora planetária ---------- */
 #ouranosView .ou-hdial { display: flex; justify-content: center; }
 #ouranosView .ou-hdial svg { width: 100%; max-width: 300px; height: auto; display: block; }
+
+/* Compartilhar Carta Natal (8.1.0) */
+#ouranosView .ou-share-box { margin-top: .5rem; }
+#ouranosView .ou-share-aviso { margin: .5rem 0; padding: .7rem .85rem; border: 1px solid rgba(201,160,80,.45); border-radius: 10px; background: rgba(201,160,80,.06); font-size: .78rem; line-height: 1.55; color: var(--ou-text); max-width: 46rem; }
+#ouranosView .ou-share-aviso[hidden] { display: none; }
+#ouranosView .ou-share-aviso p { margin: 0 0 .55rem; }
+#ouranosView .ou-share-estado { margin: .4rem 0 0; min-height: 1.2em; font-size: .75rem; color: var(--ou-text); }

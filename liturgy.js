@@ -256,10 +256,15 @@ function hand(angle, r1, r2, color, width) {
   width = width || 4;
   return `<g transform="rotate(${angle} 500 500)" style="filter:drop-shadow(0 0 6px ${color}66)"><polygon points="${500 - width},${500 - r1} 500,${500 - r2} ${500 + width},${500 - r1}" fill="${color}"/><circle cx="500" cy="${500 - r1}" r="${width + 1.5}" fill="#0b1120" stroke="${color}" stroke-width="1.5"/></g>`;
 }
-function moonGlyph(x, y, r, phase) {
-  let g = `<circle cx="${x}" cy="${y}" r="${r}" fill="${phase === 'full' ? '#efe6d2' : '#0b1120'}" stroke="#efe6d2" stroke-width="1.2"/>`;
-  if (phase === 'first') g += `<path d="M${x} ${y - r} A${r} ${r} 0 0 1 ${x} ${y + r} Z" fill="#efe6d2"/>`;
-  if (phase === 'last') g += `<path d="M${x} ${y - r} A${r} ${r} 0 0 0 ${x} ${y + r} Z" fill="#efe6d2"/>`;
+function moonGlyph(x, y, r, phase, impressao = false) {
+  /* Na impressão, as fases precisam continuar legíveis sobre papel branco:
+     Lua cheia = disco claro com contorno escuro; crescente/minguante = metade clara
+     e metade escura; Lua nova = disco escuro. O mostrador da aplicação permanece igual. */
+  const claro = impressao ? '#fffdf7' : '#efe6d2';
+  const escuro = impressao ? '#2b2418' : '#0b1120';
+  let g = `<circle cx="${x}" cy="${y}" r="${r}" fill="${phase === 'full' ? claro : escuro}" stroke="${impressao ? escuro : claro}" stroke-width="${impressao ? 1.5 : 1.2}"/>`;
+  if (phase === 'first') g += `<path d="M${x} ${y - r} A${r} ${r} 0 0 1 ${x} ${y + r} Z" fill="${claro}"/>`;
+  if (phase === 'last') g += `<path d="M${x} ${y - r} A${r} ${r} 0 0 0 ${x} ${y + r} Z" fill="${claro}"/>`;
   return g;
 }
 function iconSVG(type, x, y, size, color, title) {
@@ -282,7 +287,11 @@ function dayCore(r, period, idSuffix = '', dawnH = DAWN, luz = null, modo = 'cor
   const setH = luz && typeof luz.setH === 'number' ? luz.setH : 18;
   const sa = 180 + setH * 15;                 /* ângulo do pôr do Sol (18:00 = 450° = 90°) */
   let g = '';
-  if (modo === 'luz') {
+  if (modo === 'impressao') {
+    /* Papel branco: o núcleo 24h não deve virar um disco escuro. Mantemos
+       o mostrador claro e apenas as marcações em tinta escura. */
+    g += `<circle cx="500" cy="500" r="${r}" fill="#fffdf7"/>`;
+  } else if (modo === 'luz') {
     g += `<defs><radialGradient id="luz${idSuffix}" cx="500" cy="500" r="${r}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f3d08a" stop-opacity="0.08"/><stop offset="1" stop-color="#f3d08a" stop-opacity="0.38"/></radialGradient></defs>`;
     g += `<circle cx="500" cy="500" r="${r}" fill="#0b1220"/>`;
     if (polarLuz === 'dia') g += `<circle cx="500" cy="500" r="${r}" fill="url(#luz${idSuffix})"/>`;
@@ -297,24 +306,24 @@ function dayCore(r, period, idSuffix = '', dawnH = DAWN, luz = null, modo = 'cor
   for (let h = 0; h < 24; h++) {
     const a = 180 + h * 15;
     const [x1, y1] = polar(r - (h % 6 === 0 ? 12 : 6), a), [x2, y2] = polar(r, a);
-    g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e8dcc0" stroke-opacity="0.5" stroke-width="1"/>`;
+    g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${modo === 'impressao' ? '#2b2418' : '#e8dcc0'}" stroke-opacity="0.75" stroke-width="1"/>`;
   }
-  const marca = (a) => { const [mx1, my1] = polar(r - 20, a), [mx2, my2] = polar(r, a); return `<line x1="${mx1}" y1="${my1}" x2="${mx2}" y2="${my2}" stroke="#f3d08a" stroke-width="3" stroke-linecap="round"/>`; };
+  const marca = (a) => { const [mx1, my1] = polar(r - 20, a), [mx2, my2] = polar(r, a); return `<line x1="${mx1}" y1="${my1}" x2="${mx2}" y2="${my2}" stroke="${modo === 'impressao' ? '#2b2418' : '#f3d08a'}" stroke-width="3" stroke-linecap="round"/>`; };
   g += marca(da);
   if (modo === 'luz' && !polarLuz) g += marca(sa);
-  g += `<circle cx="500" cy="500" r="${r}" fill="none" stroke="rgba(201,164,92,0.85)" stroke-width="1.5"/>`;
+  g += `<circle cx="500" cy="500" r="${r}" fill="none" stroke="${modo === 'impressao' ? '#2b2418' : 'rgba(201,164,92,0.85)'}" stroke-width="1.5"/>`;
   return g;
 }
 function weekRing(r1, r2, active) {
   return ring(r1, r2, 7, 0, active, (i, x, y, on) =>
     `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="28" fill="${on ? '#f3d08a' : '#e8dcc0'}" opacity="${on ? 1 : 0.75}" style="font-family:${SYMBOL_FONT}">${WEEK[i].sym}</text>`);
 }
-function moonRing(r1, r2, count, active, marks) {
+function moonRing(r1, r2, count, active, marks, impressao = false) {
   const phases = { 1: 'new', [Math.round(count / 4)]: 'first', [Math.round(count / 2)]: 'full', [Math.round(3 * count / 4)]: 'last' };
   const base = ring(r1, r2, count, 0, active, (i, x, y, on) => {
     const day = i + 1;
     return phases[day]
-      ? moonGlyph(x, y, 9, phases[day])
+      ? moonGlyph(x, y, 9, phases[day], impressao)
       : `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="10" fill="${on ? '#f3d08a' : '#e8dcc0'}" opacity="${on ? 1 : 0.45}" style="font-family:'Jost',sans-serif">${day}</text>`;
   });
   if (!marks || !marks.length) return base;
@@ -372,16 +381,16 @@ function buildSVG(s) {
 }
 
 /* Diagrama dos Mistérios: mesmos anéis e símbolos, sem ponteiros nem pontas. */
-function buildMystSVG(s) {
+function buildMystSVG(s, impressao = false) {
   let g = `<circle cx="500" cy="500" r="438" fill="none" stroke="rgba(201,164,92,0.35)" stroke-width="1"/><circle cx="500" cy="500" r="446" fill="none" stroke="rgba(201,164,92,0.15)" stroke-width="1"/>`;
   g += zodiacRing(345, 420, s.signIndex);
   g += seasonRing(282, 345, s.month);
   g += monthRing(230, 282, s.month);
-  g += moonRing(170, 230, s.moonDays, s.moonIndex);
+  g += moonRing(170, 230, s.moonDays, s.moonIndex, null, impressao);
   g += weekRing(110, 170, s.weekIndex);
   /* mesmo disco da Liturgia, com id próprio do gradiente: os dois SVGs convivem no documento e um gradiente dentro de um
      contêiner display:none (a outra aba) não renderiza — id repetido faria o disco ficar todo escuro */
-  g += dayCore(110, s.period, '-myst', s.dawnH, { setH: s.setH, polar: s.luzPolar }, 'luz');
+  g += dayCore(110, s.period, '-myst', s.dawnH, { setH: s.setH, polar: s.luzPolar }, impressao ? 'impressao' : 'luz');
   return `<svg viewBox="40 40 920 920" class="clock" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
 }
 function buildMystList() {
@@ -426,6 +435,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const toLocalInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 function render() {
+  if (!document.getElementById('clockdiv')) return;   /* página sem o relógio (imprimir.html usa só o kit de cálculo) */
   const now = new Date(simTime);
   const s = getState(now);
   document.getElementById('clockdiv').innerHTML = buildSVG(s);
@@ -446,6 +456,7 @@ function start() {
   }
   render();
 }
+if (document.getElementById('clockdiv')) {   /* só no app: a página de impressão não tem o relógio nem estes botões */
 document.getElementById('btnNow').onclick = () => { mode = 'live'; start(); };
 document.getElementById('btnPlay').onclick = () => { mode = mode === 'playing' ? 'paused' : 'playing'; start(); };
 document.getElementById('btnPast').onclick = () => { direction = -1; if (mode !== 'playing') { mode = 'playing'; } start(); };
@@ -457,9 +468,16 @@ document.getElementById('speeds').querySelectorAll('button').forEach((b) => {
   b.onclick = () => { speed = Number(b.dataset.v); start(); };
 });
 start();
+}
 
 window.liturgyRender = render;
 window.liturgyStart = start;
+/* Exporta o mesmo disco usado na aba Mistérios para a página de impressão.
+   A data serve apenas para determinar as posições/realces do ciclo; os ponteiros
+   nunca são incluídos porque buildMystSVG já é a variante sem ponteiros. */
+window.liturgyMystSVGForDate = function (date) {
+  return buildMystSVG(getState(date instanceof Date ? date : new Date(date)), true);
+};
 window.mystRender = function () {
   const now = new Date(simTime);
   const s = getState(now);
@@ -650,5 +668,77 @@ function amanhecer(x) {
   const r = amanhecerDoDia(Math.floor((ms - new Date(ms).getTimezoneOffset() * 60000) / DAY_MS));
   return { horas: r.h, padrao: r.padrao, motivo: r.motivo, estado: aEstado };
 }
-window.LiturgyKit = { dialSVG, moonInfo, civilOfLitDay, WEEK, PHASES, litDay, lunarMonth, lunarMonthK, amanhecer, setLocal: definirLocal, setHemisferio: definirHemi, hemisferio: () => hemi, estacoes: () => seasons().slice(), clearLocal: () => limparLocal('padrao'), limparMemo: () => aMemo.clear(), DAWN };
+/* ---------- calendário impresso do ano litúrgico (imprimir.html, 8.1.2) ----------
+   Só calcula; não toca na tela do app. O ano começa na Lua Nova imediatamente anterior à Lua Nova do equinócio de março (instante em que a longitude
+   aparente do Sol cruza 0°) e termina na véspera do início correspondente à Lua Nova imediatamente anterior ao equinócio seguinte: 12 ou 13 luas.
+   O 13º mês (de ajuste) existe SÓ aqui, na folha impressa; o relógio do app continua com 12 meses (month = (k+1) % 12).
+   A numeração do impresso conta os meses a partir da âncora (1º = "Primeiro d/ Outono" no Sul, "Primeiro d/ Primavera" no Norte). */
+const MES_NOME = { 'Janeiro': 0, 'Fevereiro': 1, 'Março': 2, 'Abril': 3, 'Maio': 4, 'Junho': 5, 'Julho': 6, 'Agosto': 7, 'Setembro': 8, 'Outubro': 9, 'Novembro': 10, 'Dezembro': 11 };
+const civilDeMs = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+/* instante (ms) em que o Sol cruza a longitude lonAlvo (0, 90, 180, 270) perto de março/junho/setembro/dezembro do ano; bisseção sobre sunLon */
+function instanteDoSol(ano, lonAlvo) {
+  const OC = window.OuranosCalc;
+  const mes = { 0: 2, 90: 5, 180: 8, 270: 11 }[lonAlvo], dia = { 0: 20, 90: 21, 180: 22, 270: 21 }[lonAlvo];
+  const f = (t) => ((OC.sunLon(OC.centuries(new Date(t))) - lonAlvo + 540) % 360 + 360) % 360 - 180;
+  let a = Date.UTC(ano, mes, dia, 12) - 6 * DAY_MS, b = Date.UTC(ano, mes, dia, 12) + 6 * DAY_MS;
+  for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (f(m) < 0) a = m; else b = m; }
+  return (a + b) / 2;
+}
+function primeiraLuaNovaAntes(ms) {
+  const jd = ms / DAY_MS + 2440587.5;
+  let k = Math.floor((jd - 2451550.09765) / 29.530588853) + 1;
+  while (newMoonJD(k) >= jd) k--;
+  while (newMoonJD(k + 1) < jd) k++;
+  return k;
+}
+function festasNoIntervalo(ano, ini, fim) {
+  const out = [];
+  Object.keys(FESTIVALS).map(Number).forEach((k) => {
+    const p = festPos(k), data = FESTIVALS[p].date;
+    [ano, ano + 1].forEach((y) => {
+      let ms = null, astro = true;
+      if (/^Equinócio de Março/.test(data)) ms = instanteDoSol(y, 0);
+      else if (/^Solstício de Junho/.test(data)) ms = instanteDoSol(y, 90);
+      else if (/^Equinócio de Setembro/.test(data)) ms = instanteDoSol(y, 180);
+      else if (/^Solstício de Dezembro/.test(data)) ms = instanteDoSol(y, 270);
+      else { const m = /^1º de (\S+)/.exec(data); if (m && m[1] in MES_NOME) { ms = new Date(y, MES_NOME[m[1]], 1, 12).getTime(); astro = false; } }
+      if (ms == null) return;
+      const civil = civilDeMs(ms);
+      if (civil >= ini && civil <= fim) out.push({ k, nome: FESTIVALS[k].name, data: civil, rotulo: festData(k), icone: ICONS[p], astro });
+    });
+  });
+  return out.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
+}
+/* h (opcional, 'sul' | 'norte'): calcula para esse hemisfério SEM mudar a escolha guardada do app */
+function anoLiturgico(ano, h) {
+  ano = Math.floor(Number(ano));
+  if (!isFinite(ano) || ano < 1900 || ano > 2200) return null;
+  const anterior = hemi;
+  if (ehHemi(h)) hemi = h;
+  try { return anoLiturgicoBase(ano); } finally { hemi = anterior; }
+}
+function anoLiturgicoBase(ano) {
+  const eq0 = instanteDoSol(ano, 0), eq1 = instanteDoSol(ano + 1, 0);
+  /* O ano litúrgico começa na Lua Nova imediatamente anterior à Lua Nova que contém o equinócio: é o Primeiro mês do Outono.  
+     Assim, se a Lua Nova do equinócio é k, o primeiro mês do ano é k-1. O mesmo deslocamento vale para o encerramento. */
+  const k0 = primeiraLuaNovaAntes(eq0) - 1, k1 = primeiraLuaNovaAntes(eq1) - 1;
+  const meses = [];
+  for (let k = k0; k < k1; k++) {
+    const i = k - k0, m = lunarMonthK(k), treze = i >= 12;
+    const luas = m.dates.map((d) => moonInfo(CoelumTz.make(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 12)).elong);
+    const fases = {};
+    [[90, 'quartoCrescente'], [180, 'cheia'], [270, 'quartoMinguante']].forEach(([alvo, nome]) => {
+      let melhor = 0, dm = 999;
+      luas.forEach((e, j) => { const d = Math.abs(((e - alvo + 540) % 360) - 180); if (d < dm) { dm = d; melhor = j; } });
+      fases[melhor] = nome;
+    });
+    fases[0] = 'nova';
+    meses.push({ k, i, numero: i + 1, treze, nome: treze ? 'Mês de ajuste' : monthName(i), roman: treze ? 'XIII' : ROMAN[i], dias: m.days, dates: m.dates, inicio: m.start, fim: m.end, fases });
+  }
+  const inicio = meses[0].inicio, fim = meses[meses.length - 1].fim;
+  return { ano, hemisferio: hemi, estacao0: seasons()[0], inicio, fim, luas: meses.length, treze: meses.length > 12,
+    equinocio: [civilDeMs(eq0), civilDeMs(eq1)], meses, festas: festasNoIntervalo(ano, inicio, fim) };
+}
+
+window.LiturgyKit = { anoLiturgico, ICON_PATHS, dialSVG, moonInfo, civilOfLitDay, WEEK, PHASES, litDay, lunarMonth, lunarMonthK, amanhecer, setLocal: definirLocal, setHemisferio: definirHemi, hemisferio: () => hemi, estacoes: () => seasons().slice(), clearLocal: () => limparLocal('padrao'), limparMemo: () => aMemo.clear(), DAWN };
 })();
