@@ -2,6 +2,13 @@
    Formato: [{ n, rotulo?, deus, incenso, texto }]. `rotulo` (opcional) substitui "Hino N" no título. */
 const HINOS_ORFICOS = [
   {
+    n: 88,
+    rotulo: "Hino α (Rapsódico)",
+    deus: "ZEUS",
+    incenso: "",
+    texto: "Zeus nasceu o primeiro, Zeus o último, o do raio fulgurante,\nZeus a cabeça, Zeus o centro, por Zeus tudo está perfeitamente arranjado.\n\nZeus nasceu macho, Zeus outrora ninfa imortal,\nZeus, fundamento da terra e do céu\nZeus o rei, Zeus o primeiro autor de todas as coisas,\npoder henádico, deus nascido henádico, de todas as coisas grande governante, corpo soberano henádico em que todas as coisas cumprem o seu ciclo,\nfogo, água, terra e éter; noite e dia, e Métis, o primeiro engendrador, e Eros, aquele que muito deleita. \n\nE assim todos estes são os que, estando alojados no grande corpo de Zeus, da sua cabeça, de fato, e do seu lindo semblante, estão à vista:\nO céu esplêndido, em torno do qual o seus áureos cabelos ondulam, embelezados por estrelas refulgentes;\nDois chifres taurinos de ouro possui de cada lado: [são] o nascer e o pôr-do-sol, os caminhos dos deuses celestiais;\nSão os seus olhos o sol e a lua que vêm ao seu encontro; a sua inteligência é o régio éter, sem engano, imperecível, através do qual ouve todas as coisas e medita sobre elas: e não há rumor, voz, ruído e som que escape ao ouvido de Zeus, o poderoso Cronida, tal é a cabeça imortal e a compreensão que ele possui.\n\nE o seu corpo radiante, infinito, imperturbável, destemido, de membros robustos, poderoso, está assim configurado: \nOs ombros, o peito e as costas largas do deus é o meio aéreo poderoso, que é dotado de asas com as quais voa sobre todas as coisas. \nO seu ventre sagrado é a terra, a mãe universal, e os picos inacessíveis das montanhas. \nNo centro, a sua cintura é a ondulação do mar [do bramido profundo de Pontos.\n\nE na última fundação, [é Ele] as raízes no seio da terra\nO Tártaro ferruginoso e os confins extremos. \nE tendo tudo ocultado, uma vez mais prepara-se para tudo restaurar das suas próprias entranhas à luz mui deleitável, realizando feitos formidáveis.",
+  },
+  {
     n: 0,
     rotulo: "Proêmio",
     deus: "DE ORFEU A MUSEU",
