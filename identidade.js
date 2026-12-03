@@ -2,7 +2,7 @@
    Sem login, ou com qualquer outra conta: visão Comercial (visual original). É só aparência: não dá nem tira acesso a nada. */
 (function () {
   'use strict';
-  var DONO = 'pedroyaugusto@gmail.com', CHAVE = 'calendarium.identidade';
+  var DONO = 'pedroyaugusto21@gmail.com', CHAVE = 'calendarium.identidade';
   var html = document.documentElement;
 
   function lembrado() { try { return window.localStorage.getItem(CHAVE) === 'bordado'; } catch (e) { return false; } }

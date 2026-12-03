@@ -44,7 +44,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     /* 2) outra conta: continua Comercial */
     await entrar(page, 'ana@x.com'); ok('outra conta logada: continua Comercial', (await id(page)) === 'comercial');
     /* 3) o dono (com caixa alta e espaços): Bordado */
-    await entrar(page, '  PedroYAugusto@Gmail.com ');
+    await entrar(page, '  PedroYAugusto21@Gmail.com ');
     ok('dono logado (maiúsculas/espaços): identidade Bordado', (await id(page)) === 'bordado', await id(page));
     await page.evaluate(() => Calendarium.menu()); await sleep(300); const b = await vis(page);
     ok('Bordado: monograma do menu some, lira aparece, moldura e tecido ativos, theme-color verde', b.mono === 'none' && b.lira !== 'none' && b.lira !== 'normal' && b.moldura === 'block' && b.fundo && b.cor === '#082826', b);
