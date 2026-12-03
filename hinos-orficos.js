@@ -2,7 +2,7 @@
    Formato: [{ n, rotulo?, deus, incenso, texto }]. `rotulo` (opcional) substitui "Hino N" no título. */
 const HINOS_ORFICOS = [
   {
-    n: α,
+    n: 0,
     rotulo: "Hino α (Rapsódico)",
     deus: "ZEUS",
     incenso: "",
