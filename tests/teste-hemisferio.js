@@ -36,22 +36,35 @@ ok('HTML: grupo "Hemisfério" rotulado, dois botões com aria-pressed (Sul ligad
   ok('Norte: ordem Primavera, Verão, Outono, Inverno', K.estacoes().join() === 'Primavera,Verão,Outono,Inverno');
   ok('botões refletem o estado (aria-pressed e destaque)', amb.el('btnHemiNorte').getAttribute('aria-pressed') === 'true' && amb.el('btnHemiSul').getAttribute('aria-pressed') === 'false' && /btn-on/.test(amb.el('btnHemiNorte').className) && !/btn-on/.test(amb.el('btnHemiSul').className));
   const norte = K.lunarMonth('2026-11-26').name;
-  ok('o mesmo mês lunar troca só a estação (' + sul + ' → ' + norte + ')', sul !== norte && sul.split(' da ')[0] === norte.split(' da ')[0]);
+  ok('o mesmo mês lunar troca só a estação (' + sul + ' → ' + norte + ')', sul !== norte && sul.split(' d/ ')[0] === norte.split(' d/ ')[0]);
   ok('o painel de informações já mostra o nome novo, sem esperar o próximo segundo', amb.el('info').innerHTML.indexOf(norte) >= 0 && amb.el('info').innerHTML.indexOf(sul) < 0);
   ok('o relógio foi redesenhado', amb.el('clockdiv').innerHTML !== relogioSul);
   const MAP = { Outono: 'Primavera', Inverno: 'Verão', Primavera: 'Outono', Verão: 'Inverno' };
   let bom = true; const vistos = new Set();
   for (let k = 0; k < 14; k++) {
     K.setHemisferio('sul'); const a = K.lunarMonthK(1000 + k).name; K.setHemisferio('norte'); const b = K.lunarMonthK(1000 + k).name;
-    const [ord, est] = a.split(' da '); vistos.add(est); if (b !== ord + ' da ' + MAP[est]) bom = false;
+    const [ord, est] = a.split(' d/ '); vistos.add(est); if (b !== ord + ' d/ ' + MAP[est]) bom = false;
   }
   ok('os 12 meses: ordinal igual e estação correspondente (Outono↔Primavera, Inverno↔Verão)', bom && vistos.size === 4);
   amb.run('window.mystRender()');
   const myst = amb.el('mystList').innerHTML;
-  ok('Norte: festas de equinócio e solstício ganham a estação no rótulo', /Equinócio de Março · primavera/.test(myst) && /Solstício de Junho · verão/.test(myst) && /Equinócio de Setembro · outono/.test(myst) && /Solstício de Dezembro · inverno/.test(myst), myst.match(/(Equinócio|Solstício)[^<]*/g));
-  ok('Norte: festas de 1º do mês (não astronômicas) ficam iguais', /1º de Maio</.test(myst) && /1º de Agosto</.test(myst) && /1º de Novembro</.test(myst) && /1º de Fevereiro</.test(myst));
-  ok('Norte: a dica (title) dos ícones do relógio também usa o rótulo ajustado', /Mistérios Menores — Equinócio de Março · primavera/.test(amb.el('clockdiv').innerHTML));
+  /* 7.3.1+: no Norte cada festa vai para a posição oposta da roda (+6 meses), com a data da nova posição */
+  const dat = (nome) => { const m = new RegExp(nome + ' <span class="myst-date">· ([^<]*)</span>').exec(myst); return m ? m[1] : null; };
+  const ESPERADO_NORTE = { 'Primeira Colheita': '1º de Agosto', 'Mistérios Menores': 'Equinócio de Setembro · outono', 'Terceira Colheita': '1º de Novembro', 'Banquete dos Mortos': 'Solstício de Dezembro · inverno', 'Candelária': '1º de Fevereiro', 'Mistérios Maiores': 'Equinócio de Março · primavera', 'Florália': '1º de Maio', 'Banquete dos Vivos': 'Solstício de Junho · verão' };
+  const difs = Object.keys(ESPERADO_NORTE).filter((n) => dat(n) !== ESPERADO_NORTE[n]).map((n) => [n, dat(n)]);
+  ok('Norte: as 8 festas trocam de data/estação (Primeira Colheita 1º Ago … Banquete dos Vivos Solstício de Jun · verão)', difs.length === 0, difs);
+  const ordemNorte = ['Primeira Colheita', 'Mistérios Menores', 'Terceira Colheita', 'Banquete dos Mortos', 'Candelária', 'Mistérios Maiores', 'Florália', 'Banquete dos Vivos'];
+  const pos = ordemNorte.map((n) => myst.indexOf('>' + n));
+  ok('Norte: a lista dos Mistérios mantém a ORDEM da jornada (11,1,2,4,5,7,8,10)', pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), pos);
+  /* no anel do relógio: a festa vai para a posição oposta (Mistérios Menores: slot 1 no Sul → slot 7 no Norte) */
+  const ring = (html, nome) => { const i = html.indexOf('<title>' + nome); return i; };
+  ok('Norte: a dica (title) dos ícones do relógio traz a data da nova posição', /Mistérios Menores — Equinócio de Setembro · outono/.test(amb.el('clockdiv').innerHTML) && /Mistérios Maiores — Equinócio de Março · primavera/.test(amb.el('clockdiv').innerHTML) && /Primeira Colheita — 1º de Agosto/.test(amb.el('clockdiv').innerHTML));
   ok('Norte: nomes e temas das festas não mudam', /Mistérios Menores/.test(myst) && /Banquete dos Mortos/.test(myst) && /Adônis/.test(myst));
+  const iconeSul = (() => { K.setHemisferio('sul'); const h = amb.el('clockdiv').innerHTML; K.setHemisferio('norte'); return h; })();
+  ok('Sul continua com Fev, Mar, Mai, Jun, Ago, Set, Nov, Dez (relógio original)', /Primeira Colheita — 1º de Fevereiro/.test(iconeSul) && /Mistérios Menores — Equinócio de Março/.test(iconeSul) && !/Equinócio de Março · /.test(iconeSul) && /Banquete dos Vivos — Solstício de Dezembro/.test(iconeSul));
+  const ordemTitulos = (h) => { const r = []; const re = /<title>([^<\n]*?) — /g; let m; while ((m = re.exec(h))) r.push(m[1]); return r; };
+  const o1 = ordemTitulos(iconeSul), o2 = ordemTitulos(amb.el('clockdiv').innerHTML);
+  ok('Norte: no anel cada festa fica 6 posições adiante da do Sul', o1.length === 8 && o2.length === 8 && o1.every((n, i) => { const k = o2.indexOf(n); return k === (i + 4) % 8; }), [o1, o2]);
   amb.el('btnHemiSul').dispatch('click');
   ok('voltar ao Sul restaura exatamente o relógio original', amb.el('clockdiv').innerHTML === relogioSul && st.m[ST] === 'sul');
   ok('valor inválido é rejeitado', K.setHemisferio('leste') === false && K.setHemisferio(null) === false && K.hemisferio() === 'sul');

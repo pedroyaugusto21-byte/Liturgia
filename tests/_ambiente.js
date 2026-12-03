@@ -45,6 +45,8 @@ function criarElemento(id) {
 
 function carregar(arquivos, opts) {
   opts = opts || {};
+  /* como no index.html: coelum-tz.js é o primeiro script; liturgy.js e astral.js usam CoelumTz (igual ao Date do aparelho quando inativo) */
+  if (arquivos.some((f) => f === 'liturgy.js' || f === 'astral.js') && arquivos.indexOf('coelum-tz.js') < 0) arquivos = ['coelum-tz.js'].concat(arquivos);
   const raiz = opts.raiz || path.join(__dirname, '..');
   const els = {}, docOuvintes = {}, winOuvintes = {};
   const filaTempo = []; let agora = 0, seq = 0;   /* relógio falso: setTimeout só roda em avancar(ms) */

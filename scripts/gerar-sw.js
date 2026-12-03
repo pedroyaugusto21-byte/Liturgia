@@ -25,9 +25,9 @@ const SW = 'sw.js';
 const INI = '/* @gerado-inicio — não edite à mão; rode: npm run gerar-sw */';
 const FIM = '/* @gerado-fim */';
 const verificar = process.argv.includes('--verificar');
-/* Páginas HTML abertas pelo app que não são <script>/<link> do index.html (ex.: iframe da tela "Coelum teste").
+/* Páginas HTML abertas pelo app que não são <script>/<link> do index.html (nenhuma hoje).
    Entram no cache junto com tudo o que elas referenciam (resolvido a partir da pasta de cada página). */
-const PAGINAS_EXTRAS = ['coelum-teste/index.html'];
+const PAGINAS_EXTRAS = [];
 /* Pastas inteiras cujos arquivos são carregados por JavaScript (não aparecem em <img>/<link> do HTML) e precisam
    estar no cache para o app funcionar offline — ex.: simbolos/ e diagramas/ (PNGs das 88 constelações). */
 const PASTAS_EXTRAS = ['simbolos', 'diagramas'];
@@ -49,7 +49,10 @@ function referenciasHtml(html, base) {
     const nome = m[1].toLowerCase(), attrs = m[2];
     const attr = (a) => { const r = new RegExp('\\b' + a + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')', 'i').exec(attrs); return r ? (r[1] !== undefined ? r[1] : r[2]) : null; };
     if (nome === 'link') add(attr('href'), '<link ' + (attr('rel') || '') + '>');
-    else { add(attr('src'), '<' + nome + ' src>'); if (nome === 'video') add(attr('poster'), '<video poster>'); }
+    else { add(attr('src'), '<' + nome + ' src>'); if (nome === 'video') add(attr('poster'), '<video poster>');
+      const ss = attr('srcset');   /* srcset="a.png 1x, b.png 2x": cada candidato vai para o cache */
+      if (ss) ss.split(',').forEach((c) => add(c.trim().split(/\s+/)[0], '<' + nome + ' srcset>'));
+    }
   }
   return refs;
 }

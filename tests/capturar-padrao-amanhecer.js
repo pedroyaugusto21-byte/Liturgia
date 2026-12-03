@@ -1,5 +1,5 @@
 /* Gera tests/golden/amanhecer-padrao.json: hash do SVG do relógio (Liturgia e Mistérios) SEM localização,
-   para uma lista de instantes em dois fusos. Rode contra a versão ANTERIOR do liturgy.js para travar o comportamento:
+   para uma lista de instantes em três fusos. Regerado na 7.3.0 (disco claro/escuro: o desenho do SVG mudou de propósito; os litDay não). Rode contra a versão ANTERIOR do liturgy.js para travar o comportamento:
    node tests/capturar-padrao-amanhecer.js <pasta-do-site> [saida.json] */
 const fs = require('fs');
 const path = require('path');
