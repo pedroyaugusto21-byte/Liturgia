@@ -25,9 +25,9 @@ const SW = 'sw.js';
 const INI = '/* @gerado-inicio — não edite à mão; rode: npm run gerar-sw */';
 const FIM = '/* @gerado-fim */';
 const verificar = process.argv.includes('--verificar');
-/* Páginas HTML abertas pelo app que não são <script>/<link> do index.html (nenhuma hoje).
+/* Páginas HTML abertas pelo app que não são <script>/<link> do index.html (hoje: imprimir.html, o calendário impresso).
    Entram no cache junto com tudo o que elas referenciam (resolvido a partir da pasta de cada página). */
-const PAGINAS_EXTRAS = [];
+const PAGINAS_EXTRAS = ['imprimir.html'];
 /* Pastas inteiras cujos arquivos são carregados por JavaScript (não aparecem em <img>/<link> do HTML) e precisam
    estar no cache para o app funcionar offline — ex.: simbolos/ e diagramas/ (PNGs das 88 constelações). */
 const PASTAS_EXTRAS = ['simbolos', 'diagramas'];
