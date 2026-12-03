@@ -276,14 +276,14 @@ const dir = dirArg;
       out.bad = bad === null;
       out.kit = ['dialSVG', 'moonInfo', 'civilOfLitDay', 'WEEK', 'PHASES', 'litDay'].every((k) => k in K);
       box.remove(); oculto.remove();
-      /* dayCore padrão idêntico: relógio principal ainda usa id="dawn" */
-      out.principal = document.querySelector('#clockdiv linearGradient#dawn') !== null;
+      /* 7.3.0: o relógio principal usa o disco claro/escuro (gradiente radial id="luz") */
+      out.principal = document.querySelector('#clockdiv radialGradient#luz') !== null;
       return out;
     });
     ok('dial: aria-label HH:MM, role=img, viewBox, focusable=false', r.label, r);
     ok('dial: IDs dos gradientes com sufixo (sem colisão com os do relógio)', r.ids && r.auto && r.ptsDawn, r);
     ok('moonInfo: {age,frac,elong,phaseName,phaseIndex} coerentes; Lua Nova de ref.; entrada inválida → null', r.moon && r.novaRef && r.bad, r);
-    ok('LiturgyKit exporta as 6 peças; relógio principal mantém id="dawn"', r.kit && r.principal, r);
+    ok('LiturgyKit exporta as 6 peças; relógio principal usa o disco de luz (id="luz")', r.kit && r.principal, r);
     ok('dial: sem erros', errs.length === 0, errs); await ctx.close();
   }
 

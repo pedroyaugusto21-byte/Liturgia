@@ -169,7 +169,7 @@ function computeAstralRaw(date,L){
    Devolve { ms, polar }: ms = instante do nascer (epoch ms) ou null; polar = 'dia' (Sol não se põe),
    'noite' (Sol não nasce) ou null. Itera 3 vezes: a declinação e a equação do tempo são reavaliadas no
    instante encontrado, e o resultado estabiliza em menos de 1 s. */
-function sunriseNear(refMs,lat,lon){
+function sunEventNear(refMs,lat,lon,sig){   /* sig = -1: nascer; +1: pôr do Sol */
   const phi=lat*D2R;let t=refMs;
   for(let i=0;i<3;i++){
     const d=new Date(t),T=centuries(d);
@@ -179,7 +179,7 @@ function sunriseNear(refMs,lat,lon){
     const c0=(Math.sin(-0.833*D2R)-Math.sin(phi)*Math.sin(dec))/den;
     if(c0>1)return {ms:null,polar:'noite'};
     if(c0<-1)return {ms:null,polar:'dia'};
-    const rise=12-Math.acos(c0)/D2R/15;
+    const rise=12+sig*Math.acos(c0)/D2R/15;
     const utcH=d.getUTCHours()+d.getUTCMinutes()/60+(d.getUTCSeconds()+d.getUTCMilliseconds()/1000)/3600;
     const solarH=(((utcH+lon/15+equationOfTime(T)/60)%24)+24)%24;
     const delta=(((rise-solarH+12)%24)+24)%24-12;   /* menor deslocamento, em horas, até a hora solar do nascer */
@@ -187,6 +187,8 @@ function sunriseNear(refMs,lat,lon){
   }
   return {ms:t,polar:null};
 }
+function sunriseNear(refMs,lat,lon){return sunEventNear(refMs,lat,lon,-1);}
+function sunsetNear(refMs,lat,lon){return sunEventNear(refMs,lat,lon,1);}
 /* Memoização do mapa astral (C1): a chave é o instante arredondado ao segundo + a localização.
    Guarda poucas entradas (as consultas de velocidade do astral.js usam instantes vizinhos e não
    podem expulsar o instante principal). O objeto devolvido é compartilhado: não o modifique. */
@@ -202,6 +204,10 @@ function computeAstral(date,L){
 }
 function buildAstralSVG(A){
   const cx=AS.cx,cy=AS.cy,rD=AS.rD,rS0=AS.rS0,rS1=AS.rS1;
+  /* anel opcional das constelações, além do anel dos signos (coelum-constelacoes.js). Sem ele, o desenho é o original. */
+  const RING=window.CoelumRing&&window.CoelumRing.enabled()?window.CoelumRing:null;
+  const rOut=RING?RING.outer():466;                 /* raio da borda externa do mapa */
+  const half=RING?rOut+56:500;                      /* meia-largura do viewBox (500 = original) */
   const ang=lon=>A.sunAng-(lon-A.sunLon);
   const P=(r,a)=>[cx+r*Math.sin(a*D2R),cy-r*Math.cos(a*D2R)];
   const f=v=>v.toFixed(1);
@@ -210,11 +216,11 @@ function buildAstralSVG(A){
   const UI="font-family:'Inter',system-ui,sans-serif";
   const arc=(r1,r2,a1,a2)=>{const lg=(a2-a1)>180?1:0,[x1,y1]=P(r2,a1),[x2,y2]=P(r2,a2),[x3,y3]=P(r1,a2),[x4,y4]=P(r1,a1);
     return `M${f(x1)} ${f(y1)}A${r2} ${r2} 0 ${lg} 1 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${r1} ${r1} 0 ${lg} 0 ${f(x4)} ${f(y4)}Z`;};
-  let s=`<svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(`Mapa astral do momento. Sol em ${zPlain(A.sunLon)}; Lua em ${zPlain(A.bodies[0].lon)}. A leitura completa de cada astro, em texto, está nos cartões abaixo do mapa.`)}">`;
+  let s=`<svg viewBox="${500-half} ${500-half} ${2*half} ${2*half}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(`Mapa astral do momento. Sol em ${zPlain(A.sunLon)}; Lua em ${zPlain(A.bodies[0].lon)}. A leitura completa de cada astro, em texto, está nos cartões abaixo do mapa.`)}">`;
   s+=`<defs><radialGradient id="aDay" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f3d08a" stop-opacity=".08"/><stop offset="1" stop-color="#f3d08a" stop-opacity=".38"/></radialGradient>`+
      `<radialGradient id="aEarth" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5599EE" stop-opacity=".55"/><stop offset="1" stop-color="#5599EE" stop-opacity="0"/></radialGradient>`+
      `<filter id="aGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
-  s+=`<circle cx="${cx}" cy="${cy}" r="466" fill="rgba(10,14,20,.6)" stroke="${ha('#4a7dd8',.22)}"/><circle cx="${cx}" cy="${cy}" r="460" fill="none" stroke="${ha('#c9a84c',.2)}"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="${rOut}" fill="rgba(10,14,20,.6)" stroke="${ha('#4a7dd8',.22)}"/><circle cx="${cx}" cy="${cy}" r="460" fill="none" stroke="${ha('#c9a84c',.2)}"/>`;
 
   /* anel dos 12 signos (o mais externo) */
   const sunSign=Math.floor(A.sunLon/30);
@@ -233,6 +239,9 @@ function buildAstralSVG(A){
   }
   s+=`<path d="${rays}" stroke="rgba(100,120,180,.16)" stroke-dasharray="3 6" fill="none"/>`+
      `<path d="${t1}" stroke="${ha('#c8d8ea',.22)}" fill="none"/><path d="${t5}" stroke="${ha('#c8d8ea',.4)}" fill="none"/><path d="${t10}" stroke="${ha('#c8d8ea',.65)}" fill="none"/>`;
+
+  /* anel das constelações  */
+  if(RING){try{s+=RING.svg(A,{ang:ang,P:P,f:f,ha:ha,esc:esc,zText:zText,rS1:rS1});}catch(e){}}
 
   /* órbitas */
   A.bodies.forEach(b=>{s+=`<circle cx="${cx}" cy="${cy}" r="${f(rOrb(b))}" fill="none" stroke="${ha(b.col,.3)}" stroke-width="1.3"/>`;});
@@ -286,14 +295,15 @@ function buildAstralSVG(A){
   /* estrelas fixas em conjunção — desenho vindo do módulo astral (astral.js) */
   if(window.AstralStars){try{s+=AstralStars.svg(A,{ang:ang,P:P,f:f,rOrb:rOrb,ha:ha,rS0:rS0});}catch(e){}}
   /* Ascendente e Meio do Céu — desenho vindo do módulo astral (astral.js) */
-  if(window.AstralPoints){try{s+=AstralPoints.svg(A,{ang:ang,P:P,f:f,ha:ha,rS0:rS0,rS1:rS1});}catch(e){}}
+  if(window.AstralPoints){try{s+=AstralPoints.svg(A,{ang:ang,P:P,f:f,ha:ha,rS0:rS0,rS1:RING?rOut-6:rS1});}catch(e){}}
 
   /* rótulos das direções do mostrador */
   const lab=`font-size="12" letter-spacing="3" fill="#5b7183" text-anchor="middle" dominant-baseline="central" style="${UI};font-style:italic"`;
-  s+=`<text x="500" y="18" ${lab}>MEIO-DIA</text><text x="500" y="982" ${lab}>MEIA-NOITE</text>`+
-     `<text transform="translate(18 500) rotate(-90)" ${lab}>NASCENTE</text><text transform="translate(982 500) rotate(90)" ${lab}>POENTE</text>`;
+  const lo=500-half+18,hi=500+half-18;               /* sem anel: 18 e 982, como no original */
+  s+=`<text x="500" y="${lo}" ${lab}>MEIO-DIA</text><text x="500" y="${hi}" ${lab}>MEIA-NOITE</text>`+
+     `<text transform="translate(${lo} 500) rotate(-90)" ${lab}>NASCENTE</text><text transform="translate(${hi} 500) rotate(90)" ${lab}>POENTE</text>`;
   return s+`</svg>`;
 }
 
-return { D2R, ZODIAC, INNER_RINGS, OUTER_RINGS, OUTER_SCALE, PLANETS_DEF, PHASE_NAMES, ha, reduceDeg, sinD, cosD, matMul, rotX, rotY, applyMat, proj, raDecXYZ, magR, magO, getRingPts, julianDay, centuries, sunLon, moonLon, ELEMENTS, helioXYZ, geoLon, computePositions, phaseIndex, phaseName, zodiacPos, zodiacSign, eclXYZ, KEYS, SYMF, ESC_MAP, esc, AS, zText, zPlain, dd, sgn, fmtH, equationOfTime, computeAstralRaw, sunriseNear, ASTRAL_CACHE, computeAstral, buildAstralSVG, ASTRAL_CACHE_MAX };
+return { D2R, ZODIAC, INNER_RINGS, OUTER_RINGS, OUTER_SCALE, PLANETS_DEF, PHASE_NAMES, ha, reduceDeg, sinD, cosD, matMul, rotX, rotY, applyMat, proj, raDecXYZ, magR, magO, getRingPts, julianDay, centuries, sunLon, moonLon, ELEMENTS, helioXYZ, geoLon, computePositions, phaseIndex, phaseName, zodiacPos, zodiacSign, eclXYZ, KEYS, SYMF, ESC_MAP, esc, AS, zText, zPlain, dd, sgn, fmtH, equationOfTime, computeAstralRaw, sunriseNear, sunsetNear, sunEventNear, ASTRAL_CACHE, computeAstral, buildAstralSVG, ASTRAL_CACHE_MAX };
 })();

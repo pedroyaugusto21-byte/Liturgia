@@ -29,9 +29,11 @@
        n: "Andromeda"       nome latino
        p: "Andrômeda"       nome em pt-BR
        f: "Andromeda" }     nome-base do arquivo do símbolo caligráfico
+     Regra: f = nome latino (n) com "_" no lugar dos espaços, igual ao arquivo em simbolos/ (ex.: "Canes_Venatici" →
+     simbolos/Canes_Venatici.png). Os diagramas (diagramas/) usam o mesmo nome SEM o "_" (CanesVenatici.png).
      O símbolo é o PNG local simbolos/<f>.png (versão recolorida, centralizada no círculo, dos símbolos do site de origem)
-     (ouranos.js, buildCatalog). Como é imagem de outro site, NÃO entra no cache do service worker
-     (só arquivos da mesma origem e Google Fonts entram) e não aparece offline.
+     (ouranos.js, buildCatalog). São arquivos da mesma origem: entram no cache do service worker (PASTAS_EXTRAS em
+     scripts/gerar-sw.js) e aparecem offline. O teste tests/teste-simbolos.js confere que cada f tem o seu arquivo.
 
    FONTE E LICENÇA
      · Símbolos caligráficos: Denis Moskowitz, https://www.suberic.net/~dmm/astro/constellations.html
@@ -203,24 +205,24 @@ const SYMBOL_CATALOG = [
   {a:'Ari',n:'Aries',p:'Áries',f:'Aries'},{a:'Aur',n:'Auriga',p:'Cocheiro',f:'Auriga'},
   {a:'Boo',n:'Boötes',p:'Boieiro',f:'Bootes'},{a:'Cae',n:'Caelum',p:'Buril',f:'Caelum'},
   {a:'Cam',n:'Camelopardalis',p:'Girafa',f:'Camelopardalis'},{a:'Cnc',n:'Cancer',p:'Câncer',f:'Cancer'},
-  {a:'CVn',n:'Canes Venatici',p:'Cães de Caça',f:'CanesVenatici'},{a:'CMa',n:'Canis Major',p:'Cão Maior',f:'CanisMajor'},
-  {a:'CMi',n:'Canis Minor',p:'Cão Menor',f:'CanisMinor'},{a:'Cap',n:'Capricornus',p:'Capricórnio',f:'Capricorn'},
+  {a:'CVn',n:'Canes Venatici',p:'Cães de Caça',f:'Canes_Venatici'},{a:'CMa',n:'Canis Major',p:'Cão Maior',f:'Canis_Major'},
+  {a:'CMi',n:'Canis Minor',p:'Cão Menor',f:'Canis_Minor'},{a:'Cap',n:'Capricornus',p:'Capricórnio',f:'Capricornus'},
   {a:'Car',n:'Carina',p:'Quilha',f:'Carina'},{a:'Cas',n:'Cassiopeia',p:'Cassiopeia',f:'Cassiopeia'},
   {a:'Cen',n:'Centaurus',p:'Centauro',f:'Centaurus'},{a:'Cep',n:'Cepheus',p:'Cefeu',f:'Cepheus'},
   {a:'Cet',n:'Cetus',p:'Baleia',f:'Cetus'},{a:'Cha',n:'Chamaeleon',p:'Camaleão',f:'Chamaeleon'},
   {a:'Cir',n:'Circinus',p:'Compasso',f:'Circinus'},{a:'Col',n:'Columba',p:'Pomba',f:'Columba'},
-  {a:'Com',n:'Coma Berenices',p:'Cabeleira de Berenice',f:'ComaBerenices'},{a:'CrA',n:'Corona Australis',p:'Coroa Austral',f:'CoronaAustralis'},
-  {a:'CrB',n:'Corona Borealis',p:'Coroa Boreal',f:'CoronaBorealis'},{a:'Crv',n:'Corvus',p:'Corvo',f:'Corvus'},
+  {a:'Com',n:'Coma Berenices',p:'Cabeleira de Berenice',f:'Coma_Berenices'},{a:'CrA',n:'Corona Australis',p:'Coroa Austral',f:'Corona_Australis'},
+  {a:'CrB',n:'Corona Borealis',p:'Coroa Boreal',f:'Corona_Borealis'},{a:'Crv',n:'Corvus',p:'Corvo',f:'Corvus'},
   {a:'Crt',n:'Crater',p:'Taça',f:'Crater'},{a:'Cru',n:'Crux',p:'Cruzeiro do Sul',f:'Crux'},
   {a:'Cyg',n:'Cygnus',p:'Cisne',f:'Cygnus'},{a:'Del',n:'Delphinus',p:'Golfinho',f:'Delphinus'},
   {a:'Dor',n:'Dorado',p:'Dourado',f:'Dorado'},{a:'Dra',n:'Draco',p:'Dragão',f:'Draco'},
   {a:'Equ',n:'Equuleus',p:'Potro',f:'Equuleus'},{a:'Eri',n:'Eridanus',p:'Eridano',f:'Eridanus'},
   {a:'For',n:'Fornax',p:'Forno',f:'Fornax'},{a:'Gem',n:'Gemini',p:'Gêmeos',f:'Gemini'},
   {a:'Gru',n:'Grus',p:'Grou',f:'Grus'},{a:'Her',n:'Hercules',p:'Hércules',f:'Hercules'},
-  {a:'Hor',n:'Horologium',p:'Relógio',f:'Horologium'},{a:'Hya',n:'Hydra',p:'Hidra Fêmea',f:'HydraConst'},
+  {a:'Hor',n:'Horologium',p:'Relógio',f:'Horologium'},{a:'Hya',n:'Hydra',p:'Hidra Fêmea',f:'Hydra'},
   {a:'Hyi',n:'Hydrus',p:'Hidra Macho',f:'Hydrus'},{a:'Ind',n:'Indus',p:'Índio',f:'Indus'},
   {a:'Lac',n:'Lacerta',p:'Lagarto',f:'Lacerta'},{a:'Leo',n:'Leo',p:'Leão',f:'Leo'},
-  {a:'LMi',n:'Leo Minor',p:'Leão Menor',f:'LeoMinor'},{a:'Lep',n:'Lepus',p:'Lebre',f:'Lepus'},
+  {a:'LMi',n:'Leo Minor',p:'Leão Menor',f:'Leo_Minor'},{a:'Lep',n:'Lepus',p:'Lebre',f:'Lepus'},
   {a:'Lib',n:'Libra',p:'Balança',f:'Libra'},{a:'Lup',n:'Lupus',p:'Lobo',f:'Lupus'},
   {a:'Lyn',n:'Lynx',p:'Lince',f:'Lynx'},{a:'Lyr',n:'Lyra',p:'Lira',f:'Lyra'},
   {a:'Men',n:'Mensa',p:'Mesa',f:'Mensa'},{a:'Mic',n:'Microscopium',p:'Microscópio',f:'Microscopium'},
@@ -230,15 +232,15 @@ const SYMBOL_CATALOG = [
   {a:'Pav',n:'Pavo',p:'Pavão',f:'Pavo'},{a:'Peg',n:'Pegasus',p:'Pégaso',f:'Pegasus'},
   {a:'Per',n:'Perseus',p:'Perseu',f:'Perseus'},{a:'Phe',n:'Phoenix',p:'Fênix',f:'Phoenix'},
   {a:'Pic',n:'Pictor',p:'Cavalete do Pintor',f:'Pictor'},{a:'Psc',n:'Pisces',p:'Peixes',f:'Pisces'},
-  {a:'PsA',n:'Piscis Austrinus',p:'Peixe Austral',f:'PiscisAustrinus'},{a:'Pup',n:'Puppis',p:'Popa',f:'Puppis'},
+  {a:'PsA',n:'Piscis Austrinus',p:'Peixe Austral',f:'Piscis_Austrinus'},{a:'Pup',n:'Puppis',p:'Popa',f:'Puppis'},
   {a:'Pyx',n:'Pyxis',p:'Bússola',f:'Pyxis'},{a:'Ret',n:'Reticulum',p:'Retículo',f:'Reticulum'},
   {a:'Sge',n:'Sagitta',p:'Flecha',f:'Sagitta'},{a:'Sgr',n:'Sagittarius',p:'Sagitário',f:'Sagittarius'},
-  {a:'Sco',n:'Scorpius',p:'Escorpião',f:'Scorpio'},{a:'Scl',n:'Sculptor',p:'Escultor',f:'Sculptor'},
+  {a:'Sco',n:'Scorpius',p:'Escorpião',f:'Scorpius'},{a:'Scl',n:'Sculptor',p:'Escultor',f:'Sculptor'},
   {a:'Sct',n:'Scutum',p:'Escudo',f:'Scutum'},{a:'Ser',n:'Serpens',p:'Serpente',f:'Serpens'},
   {a:'Sex',n:'Sextans',p:'Sextante',f:'Sextans'},{a:'Tau',n:'Taurus',p:'Touro',f:'Taurus'},
   {a:'Tel',n:'Telescopium',p:'Telescópio',f:'Telescopium'},{a:'Tri',n:'Triangulum',p:'Triângulo',f:'Triangulum'},
-  {a:'TrA',n:'Triangulum Australe',p:'Triângulo Austral',f:'TriangulumAustrale'},{a:'Tuc',n:'Tucana',p:'Tucano',f:'Tucana'},
-  {a:'UMa',n:'Ursa Major',p:'Ursa Maior',f:'UrsaMajor'},{a:'UMi',n:'Ursa Minor',p:'Ursa Menor',f:'UrsaMinor'},
+  {a:'TrA',n:'Triangulum Australe',p:'Triângulo Austral',f:'Triangulum_Australe'},{a:'Tuc',n:'Tucana',p:'Tucano',f:'Tucana'},
+  {a:'UMa',n:'Ursa Major',p:'Ursa Maior',f:'Ursa_Major'},{a:'UMi',n:'Ursa Minor',p:'Ursa Menor',f:'Ursa_Minor'},
   {a:'Vel',n:'Vela',p:'Velas',f:'Vela'},{a:'Vir',n:'Virgo',p:'Virgem',f:'Virgo'},
   {a:'Vol',n:'Volans',p:'Peixe Voador',f:'Volans'},{a:'Vul',n:'Vulpecula',p:'Raposa',f:'Vulpecula'},
 ];

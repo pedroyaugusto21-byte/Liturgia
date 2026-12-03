@@ -24,7 +24,8 @@ function lunarAge(date) {
   } catch (err) { /* usa o ciclo médio */ }
   return lunarAgeMean(date);
 }
-function phaseIdx(age)  { return Math.floor((age / 29.53058867) * 8) % 8; }
+/* faixa centrada em cada fase (±22,5° de elongação), igual à Liturgia, ao Urano e ao Mapa Astral: Quarto Minguante = 270° ± 22,5° */
+function phaseIdx(age)  { return Math.floor((age / 29.53058867) * 8 + 0.5) % 8; }
 function phaseName(age) { return PHASE_NAMES[phaseIdx(age)]; }
 function keyPhase(age) {
   if (age < 1.5 || age > 28.2)           return 'nova';

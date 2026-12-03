@@ -1,0 +1,46 @@
+/* Identidade "Bordado" (gerada por gerar_identidade.py) — vale só com html[data-identidade="bordado"] */
+
+/* astral.css */
+html[data-identidade="bordado"] #ouranosView #ou-astral-dt { background: #0c3633; }
+
+/* calendarium.css */
+html[data-identidade="bordado"] body { background: radial-gradient(ellipse at center, #14504b 0%, #0b3330 65%); }
+html[data-identidade="bordado"] .intro { background: radial-gradient(ellipse at center, #14504b 0%, #0b3330 70%); }
+html[data-identidade="bordado"] .intro-skip { background: rgba(11,51,48,0.7); }
+html[data-identidade="bordado"] .choice { background: radial-gradient(ellipse at center, #14504b 0%, #0b3330 70%); }
+html[data-identidade="bordado"] .choice-moon .sym { color: #cfe3da; }
+html[data-identidade="bordado"] .nav-btn { background: rgba(11,51,48,0.85); }
+html[data-identidade="bordado"] .nav-btn.moon-target { color: #cfe3da; }
+html[data-identidade="bordado"] #menuBtn { background: rgba(11,51,48,0.85); }
+html[data-identidade="bordado"] #liturgyView .btn-play { color: #0b3330; }
+html[data-identidade="bordado"] #liturgyView input[type="datetime-local"] { background: #0b3330; }
+html[data-identidade="bordado"] #lunarView { --deep-indigo: #14403c; --midnight: #0a2a28; }
+html[data-identidade="bordado"] #lunarView .card { background: linear-gradient(150deg, rgba(20,64,60,0.97) 0%, rgba(8,38,36,0.99) 100%); }
+html[data-identidade="bordado"] #ouranosView { --ou-bg: #082523; --ou-card: #0f3d39; --ou-border: #2f6e66; --ou-text: #dcebe4; --ou-muted: #a3c7be; background: radial-gradient(ellipse at 50% -10%, #103a37 0%, #082523 60%); }
+html[data-identidade="bordado"] #ouranosView #ou-canvas-wrap { background: rgba(4,28,26, .6); }
+html[data-identidade="bordado"] #ouranosView .ou-btn:hover { background: #1c4a45; }
+html[data-identidade="bordado"] #ouranosView .ou-cat-sym { background: #082523; }
+html[data-identidade="bordado"] #ouranosView #ou-astral-wrap { background: rgba(4,28,26, .6); }
+
+/* teurgica.css */
+html[data-identidade="bordado"] #festaDialog, html[data-identidade="bordado"] .festa-local, html[data-identidade="bordado"] #teurgicaView { --teu-muted: #a3c7be; --teu-bg: #0b3330; }
+html[data-identidade="bordado"] dialog#festaDialog::backdrop { background: rgba(4,28,26, .75); }
+html[data-identidade="bordado"] #festaDialog.festa-overlay { background: rgba(4,28,26, .75); }
+html[data-identidade="bordado"] #festaDialog .festa-box { background: linear-gradient(160deg, #14504b 0%, #0b3330 85%); }
+html[data-identidade="bordado"] #teurgicaView .teu-conta-painel { background: rgba(11,51,48, .6); }
+
+/* mansoes.css */
+
+/* coelum.css */
+html[data-identidade="bordado"] #ouranosView .cl-local { color: #dcebe4; }
+html[data-identidade="bordado"] #ouranosView .cl-box { border: 1px solid #2f6e66; background: #0f3d39; }
+html[data-identidade="bordado"] #ouranosView .cl-box > summary::after { color: #a3c7be; }
+html[data-identidade="bordado"] #ouranosView .cl-sub { color: #a3c7be; }
+html[data-identidade="bordado"] #ouranosView .cl-lab { color: #a3c7be; }
+html[data-identidade="bordado"] #ouranosView .cl-local select, html[data-identidade="bordado"] #ouranosView .cl-local input[type=text] { border: 1px solid #2f6e66; background: #0c3633; color: #dcebe4; }
+html[data-identidade="bordado"] #ouranosView .cl-hint { color: #a3c7be; }
+html[data-identidade="bordado"] #ouranosView .cl-btn { border: 1px solid #2f6e66; background: #0f3d39; color: #dcebe4; }
+html[data-identidade="bordado"] #ouranosView .cl-btn:hover { background: #1c4a45; }
+html[data-identidade="bordado"] #ouranosView .cl-chk { color: #dcebe4; }
+html[data-identidade="bordado"] #ouranosView #clMapa { border: 1px solid #2f6e66; }
+html[data-identidade="bordado"] #ouranosView .cl-readout { border: 1px solid #2f6e66; color: #dcebe4; }

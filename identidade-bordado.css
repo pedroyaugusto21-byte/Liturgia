@@ -1,0 +1,55 @@
+/* Identidade "Bordado" (parte manual): tecido, moldura, lira no menu, romã nos Mistérios. As trocas de cor ficam em identidade-bordado-cores.css (gerado). Só vale com html[data-identidade="bordado"]. */
+#bordado { display: none; }
+html[data-identidade="bordado"] #bordado { display: block; position: fixed; inset: 0; z-index: 10001; pointer-events: none; }
+html[data-identidade="bordado"] body,
+html[data-identidade="bordado"] .intro,
+html[data-identidade="bordado"] .choice {
+  background: linear-gradient(rgba(2,18,17,.38), rgba(2,18,17,.38)), radial-gradient(ellipse at center, rgba(20,80,75,.55) 0%, rgba(8,37,35,.82) 100%),
+    url(assets/img/bordado/tecido.jpg) center/cover fixed, #082826;
+}
+html[data-identidade="bordado"] .choice-title, html[data-identidade="bordado"] .intro-title { color: #f1e6c8; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+/* menu: a lira (com uvas) toma o lugar do monograma */
+html[data-identidade="bordado"] .choice-monograma { display: none; }
+html[data-identidade="bordado"] .choice-head::before {
+  content: ''; display: block; width: 64px; height: 104px; background: url(assets/img/bordado/lira.png) center/contain no-repeat;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.45));
+}
+/* Mistérios: a romã acima de "Calendarium", centrada */
+html[data-identidade="bordado"] #mysteriesView .myst-wrap > .eyebrow::before {
+  content: ''; display: block; width: 62px; height: 75px; margin: 0 auto 16px;
+  background: url(assets/img/bordado/roma.png) center/contain no-repeat; filter: drop-shadow(0 2px 5px rgba(0,0,0,.4));
+}
+/* moldura bordada */
+#bordado .fio { position: absolute; inset: 9px; border: 1.5px solid rgba(244,240,228,.78); border-radius: 3px; box-shadow: 0 0 0 1px rgba(244,240,228,.14); }
+#bordado .cn { position: absolute; width: min(22vw, 92px); aspect-ratio: 1; background: url(assets/img/bordado/canto.png) 0 0/contain no-repeat; opacity: .95; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+#bordado .nw { top: 0; left: 0; } #bordado .ne { top: 0; right: 0; transform: scaleX(-1); }
+#bordado .sw { bottom: 0; left: 0; transform: scaleY(-1); } #bordado .se { bottom: 0; right: 0; transform: scale(-1,-1); }
+#bordado .mono { position: absolute; left: 50%; bottom: 3px; width: 40px; height: 42px; transform: translateX(-50%); background: url(assets/img/bordado/monograma.png) center/contain no-repeat; opacity: .92; }
+/* diagramas das constelações têm fundo escuro opaco: some o fundo sobre o verde */
+html[data-identidade="bordado"] svg image { mix-blend-mode: screen; }
+
+/* cores escritas direto nos SVG gerados por JS */
+html[data-identidade="bordado"] svg [fill="#0b1120" i] { fill: #0b3330; }
+html[data-identidade="bordado"] svg [stroke="#0b1120" i] { stroke: #0b3330; }
+html[data-identidade="bordado"] svg [stop-color="#0b1120" i] { stop-color: #0b3330; }
+html[data-identidade="bordado"] svg [fill="#0b1220" i] { fill: #0a2d2b; }
+html[data-identidade="bordado"] svg [stroke="#0b1220" i] { stroke: #0a2d2b; }
+html[data-identidade="bordado"] svg [stop-color="#0b1220" i] { stop-color: #0a2d2b; }
+html[data-identidade="bordado"] svg [fill="#0a0e14" i] { fill: #082523; }
+html[data-identidade="bordado"] svg [stroke="#0a0e14" i] { stroke: #082523; }
+html[data-identidade="bordado"] svg [stop-color="#0a0e14" i] { stop-color: #082523; }
+html[data-identidade="bordado"] svg [fill="#8197aa" i] { fill: #a3c7be; }
+html[data-identidade="bordado"] svg [stroke="#8197aa" i] { stroke: #a3c7be; }
+html[data-identidade="bordado"] svg [stop-color="#8197aa" i] { stop-color: #a3c7be; }
+html[data-identidade="bordado"] svg [fill="#c8d8ea" i] { fill: #dcebe4; }
+html[data-identidade="bordado"] svg [stroke="#c8d8ea" i] { stroke: #dcebe4; }
+html[data-identidade="bordado"] svg [stop-color="#c8d8ea" i] { stop-color: #dcebe4; }
+html[data-identidade="bordado"] svg [fill="#b9c6db" i] { fill: #cfe3da; }
+html[data-identidade="bordado"] svg [stroke="#b9c6db" i] { stroke: #cfe3da; }
+html[data-identidade="bordado"] svg [stop-color="#b9c6db" i] { stop-color: #cfe3da; }
+html[data-identidade="bordado"] svg [fill="#16213d" i] { fill: #14504b; }
+html[data-identidade="bordado"] svg [stroke="#16213d" i] { stroke: #14504b; }
+html[data-identidade="bordado"] svg [stop-color="#16213d" i] { stop-color: #14504b; }
+html[data-identidade="bordado"] svg [fill="#111927" i] { fill: #0f3d39; }
+html[data-identidade="bordado"] svg [stroke="#111927" i] { stroke: #0f3d39; }
+html[data-identidade="bordado"] svg [stop-color="#111927" i] { stop-color: #0f3d39; }

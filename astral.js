@@ -222,7 +222,7 @@
     el.now.onclick = function () { advance(); st.live = true; st.playing = false; st.dir = 1; st.ms = Date.now(); sync(); renderNow(); };
     el.dt.onchange = function (e) {
       if (!e.target.value) return;
-      var t = new Date(e.target.value).getTime();
+      var t = CoelumTz.parseLocal(e.target.value);   /* fuso simulado do Mapa Astral (CoelumTz; igual ao do aparelho quando inativo) */
       if (isNaN(t)) return;
       advance();
       st.live = false; st.playing = false; st.ms = t; sync(); renderNow();

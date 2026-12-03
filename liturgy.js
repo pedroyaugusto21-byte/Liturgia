@@ -15,7 +15,21 @@ const WEEK = [
 const ZODIAC = [['♈','Áries'],['♉','Touro'],['♊','Gêmeos'],['♋','Câncer'],['♌','Leão'],['♍','Virgem'],['♎','Libra'],['♏','Escorpião'],['♐','Sagitário'],['♑','Capricórnio'],['♒','Aquário'],['♓','Peixes']]
   .map(([s, n]) => ({ sym: s + '\uFE0E', name: n }));
 const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-const PHASES = ['Lua Nova','Crescente','Quarto Crescente','Crescente Gibosa','Lua Cheia','Minguante Gibosa','Quarto Minguante','Minguante'];
+/* mesmos 8 nomes e mesma faixa centrada (±22,5° em torno de cada fase) de lunar.js, astral-calc.js e ouranos-calc.js: a fase tem o mesmo nome em todas as abas */
+/* Índice da fase (0–7) pela elongação Sol–Lua VERDADEIRA (a mesma da aba Lunar, MansoesLunares.elongation), com a faixa centrada
+   de ±22,5°. A fração da lunação (frac) é só a reserva: ela é linear no tempo e a Lua não é, então difere da elongação em até ~12 h
+   e dava nomes diferentes entre as abas perto das fronteiras. */
+function phaseIndexDe(ms, frac) {
+  try {
+    const M = window.MansoesLunares;
+    if (M && typeof M.elongation === 'function') {
+      const e = M.elongation(new Date(ms));
+      if (e !== null && isFinite(e)) return Math.floor((((e % 360) + 360) % 360 + 22.5) / 45) % 8;
+    }
+  } catch (err) { /* usa a fração da lunação */ }
+  return Math.floor(frac * 8 + 0.5) % 8;
+}
+const PHASES = ['Lua Nova','Crescente Côncava','Quarto Crescente','Crescente Convexa','Lua Cheia','Minguante Convexa','Quarto Minguante','Minguante Côncava'];
 /* Hemisfério (etapa B): a roda é astronômica (o mês I começa no equinócio de março) e as datas das festas não mudam;
    o que muda é o NOME da estação de cada trimestre. Padrão: 'sul' (comportamento original). */
 const SEASONS_HEMI = { sul: ['Outono', 'Inverno', 'Primavera', 'Verão'], norte: ['Primavera', 'Verão', 'Outono', 'Inverno'] };
@@ -90,9 +104,16 @@ const monthName = (i) => `${ORDINALS[i % 3]} d/ ${seasons()[Math.floor(i / 3)]}`
 /* Rótulo da data da festa. Equinócios e solstícios (1, 4, 7, 10) ganham a estação do hemisfério escolhido quando é o Norte
    ("Equinócio de Março · primavera"); no Sul o texto é o original. Festas de 1º do mês não dependem do hemisfério. */
 const FEST_ASTRO = [1, 4, 7, 10];
+/* Posição das festas na roda. FESTIVALS, ICONS e FEST_ASTRO são indexados pela posição do anel NO HEMISFÉRIO SUL (1,2,4,5,7,8,10,11).
+   No Norte cada festa vai para a posição oposta (+6 meses), com o seu ícone e a sua data: assim cada uma continua na mesma
+   estação do mito (ex.: Mistérios Menores, no outono do sul, fica no Equinócio de Setembro — outono do norte).
+   k = identidade da festa (a chave de FESTIVALS); festPos(k) = posição do anel onde ela aparece; festAt(p) = o inverso. */
+const festPos = (k) => (hemi === 'norte' ? (k + 6) % 12 : k);
+const festAt = (p) => (hemi === 'norte' ? (p + 6) % 12 : p);
 function festData(k) {
-  const f = FESTIVALS[k];
-  return hemi === 'norte' && FEST_ASTRO.indexOf(k) >= 0 ? `${f.date} · ${seasons()[Math.floor(k / 3)].toLowerCase()}` : f.date;
+  const p = festPos(k), f = FESTIVALS[p];
+  if (!f) return '';
+  return hemi === 'norte' && FEST_ASTRO.indexOf(p) >= 0 ? `${f.date} · ${seasons()[Math.floor(p / 3)].toLowerCase()}` : f.date;
 }
 /* ---------- amanhecer do dia litúrgico (etapa A) ----------
    DAWN (06:00) é o PADRÃO: vale sem localização, se a pessoa negar, e nos dias em que o Sol não nasce
@@ -101,18 +122,18 @@ function festData(k) {
    geolocalização que o ouranos.js já usa (eventos calendarium:localizacao[-erro]) e fica só em memória.
    "c" = número do dia civil local (dias desde 1970 da data local, como em civilOfLitDay). */
 const AMANHECER_MAX = 800;
-const aMemo = new Map();                    /* c -> { h, padrao, motivo } */
+const aMemo = new Map();                    /* c -> { h, padrao, motivo, setH, polar } (setH = hora do pôr do Sol; polar = 'dia' | 'noite' | null) */
 let aLoc = null;                            /* { lat, lon } ou null */
 let aEstado = 'padrao';                     /* 'padrao' | 'pedindo' | 'negado' | 'indisponivel' | 'ok' */
 function amanhecerDoDia(c) {
   let r = aMemo.get(c);
   if (r) return r;
-  r = { h: DAWN, padrao: true, motivo: aLoc ? '' : 'sem-local' };
+  r = { h: DAWN, padrao: true, motivo: aLoc ? '' : 'sem-local', setH: 18, polar: null };
   const calc = window.OuranosCalc;
   if (aLoc && calc && typeof calc.sunriseNear === 'function') {
     const ds = civilOfLitDay(c);
     if (ds) {
-      const ref = new Date(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10), DAWN, 0, 0).getTime();
+      const ref = CoelumTz.make(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10), DAWN, 0, 0);   /* fuso simulado do Mapa Astral (CoelumTz; igual ao do aparelho quando inativo) */
       let sol = null;
       try { sol = calc.sunriseNear(ref, aLoc.lat, aLoc.lon); } catch (e) { sol = null; }
       if (sol && sol.ms != null) {
@@ -120,9 +141,19 @@ function amanhecerDoDia(c) {
         const h = dt.getHours() + dt.getMinutes() / 60 + dt.getSeconds() / 3600;
         /* o nascer tem de cair neste dia civil, antes do meio-dia: garante dias litúrgicos sempre positivos
            (se o fuso do aparelho destoa muito do local, volta ao padrão em vez de embaralhar o calendário) */
-        if (Math.floor(lm / DAY_MS) === c && h >= 0 && h < 12) r = { h, padrao: false, motivo: 'sol' };
-        else r.motivo = 'fuso';
-      } else if (sol) r.motivo = sol.polar === 'dia' ? 'sol-da-meia-noite' : 'noite-polar';
+        if (Math.floor(lm / DAY_MS) === c && h >= 0 && h < 12) {
+          r = { h, padrao: false, motivo: 'sol', setH: 18, polar: null };
+          /* pôr do Sol do mesmo dia civil (só para o disco claro/escuro): aceito se cair entre 12h e 24h; senão 18h */
+          const ref18 = CoelumTz.make(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10), 18, 0, 0);
+          let pos = null;
+          try { pos = typeof calc.sunsetNear === 'function' ? calc.sunsetNear(ref18, aLoc.lat, aLoc.lon) : null; } catch (e) { pos = null; }
+          if (pos && pos.ms != null) {
+            const dt2 = new Date(pos.ms), lm2 = pos.ms - dt2.getTimezoneOffset() * 60000;
+            const h2 = dt2.getHours() + dt2.getMinutes() / 60 + dt2.getSeconds() / 3600;
+            if (Math.floor(lm2 / DAY_MS) === c && h2 >= 12 && h2 < 24) r.setH = h2;
+          }
+        } else r.motivo = 'fuso';
+      } else if (sol) { r.motivo = sol.polar === 'dia' ? 'sol-da-meia-noite' : 'noite-polar'; r.polar = sol.polar; }
     }
   }
   if (aMemo.size >= AMANHECER_MAX) aMemo.clear();
@@ -183,7 +214,7 @@ function getState(now) {
   const nm1 = newMoonJD(k0 + 1);
   const age = jdNow - nm0;
   const frac = age / (nm1 - nm0);
-  const phaseName = PHASES[Math.floor(frac * 8 + 0.5) % 8];
+  const phaseName = PHASES[phaseIndexDe(ms, frac)];
   let k = k0;
   while (monthStartDay(k + 1) <= L) k++;
   while (monthStartDay(k) > L) k--;
@@ -198,7 +229,7 @@ function getState(now) {
   const signIndex = Math.floor(lambda / 30);
   const moonProgress = (moonIndex + litFrac) / moonDays;
   return {
-    hours, period, dawnH: dawnHoje.h, dawnPadrao: dawnHoje.padrao, dawnMotivo: dawnHoje.motivo, weekIndex, moonIndex, moonDays, moonStartDay: startDay, phaseName, age, month, signIndex,
+    hours, period, dawnH: dawnHoje.h, setH: dawnHoje.setH, luzPolar: dawnHoje.polar, dawnPadrao: dawnHoje.padrao, dawnMotivo: dawnHoje.motivo, weekIndex, moonIndex, moonDays, moonStartDay: startDay, phaseName, age, month, signIndex,
     dayAngle: 180 + hours * 15,
     weekAngle: ((weekIndex + litFrac) / 7) * 360,
     moonAngle: moonProgress * 360,
@@ -238,23 +269,39 @@ function iconInline(type, size, color) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[type]}</svg>`;
 }
 
-function dayCore(r, period, idSuffix = '', dawnH = DAWN) {
+/* Disco do dia (núcleo r < 110 do relógio e dos mostradores pequenos). Ângulo da hora h: 180 + h·15 (0h embaixo, 6h à esquerda,
+   12h no topo, 18h à direita), sentido horário.
+   · modo 'luz' (Liturgia e Mistérios): base escura #0b1220 + cunha de luz (gradiente radial dourado, opacidade .08 → .38) do nascer ao pôr
+     do Sol, em horas solares, com marcas douradas nas bordas — como o mostrador do Mapa Astral. luz = { setH, polar }: polar 'noite' =
+     só escuro; polar 'dia' = tudo claro; sem luz, vale 18h para o pôr do Sol.
+   · modo 'cores' (legado, só os mostradores pequenos de dialSVG): noite #0f1830, gradiente de amanhecer e de entardecer.
+   Sem palavras: os rótulos Amanhecer/Entardecer/Noite saíram do disco (o painel de informações segue mostrando o período). */
+function dayCore(r, period, idSuffix = '', dawnH = DAWN, luz = null, modo = 'cores') {
   const da = 180 + dawnH * 15;                /* ângulo do amanhecer no mostrador (06:00 = 270°, como antes) */
-  let g = `<defs><linearGradient id="dawn${idSuffix}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b3552"/><stop offset="1" stop-color="#c99a6b"/></linearGradient><linearGradient id="dusk${idSuffix}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8776a"/><stop offset="1" stop-color="#3f2c46"/></linearGradient></defs>`;
-  g += `<path d="${sector(0, r, 90, da)}" fill="#0f1830"/>`;
-  g += `<path d="${sector(0, r, da, 360)}" fill="url(#dawn${idSuffix})" opacity="0.85"/>`;
-  g += `<path d="${sector(0, r, 0, 90)}" fill="url(#dusk${idSuffix})" opacity="0.85"/>`;
+  const polarLuz = luz && luz.polar ? luz.polar : null;
+  const setH = luz && typeof luz.setH === 'number' ? luz.setH : 18;
+  const sa = 180 + setH * 15;                 /* ângulo do pôr do Sol (18:00 = 450° = 90°) */
+  let g = '';
+  if (modo === 'luz') {
+    g += `<defs><radialGradient id="luz${idSuffix}" cx="500" cy="500" r="${r}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f3d08a" stop-opacity="0.08"/><stop offset="1" stop-color="#f3d08a" stop-opacity="0.38"/></radialGradient></defs>`;
+    g += `<circle cx="500" cy="500" r="${r}" fill="#0b1220"/>`;
+    if (polarLuz === 'dia') g += `<circle cx="500" cy="500" r="${r}" fill="url(#luz${idSuffix})"/>`;
+    else if (polarLuz !== 'noite') g += `<path d="${sector(0, r, da, sa)}" fill="url(#luz${idSuffix})"/>`;
+  } else {
+    const sc = polarLuz ? 450 : sa;
+    g += `<defs><linearGradient id="dawn${idSuffix}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b3552"/><stop offset="1" stop-color="#c99a6b"/></linearGradient><linearGradient id="dusk${idSuffix}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8776a"/><stop offset="1" stop-color="#3f2c46"/></linearGradient></defs>`;
+    g += `<path d="${sector(0, r, sc - 360, da)}" fill="#0f1830"/>`;
+    g += `<path d="${sector(0, r, da, 360)}" fill="url(#dawn${idSuffix})" opacity="0.85"/>`;
+    g += `<path d="${sector(0, r, 0, sc - 360)}" fill="url(#dusk${idSuffix})" opacity="0.85"/>`;
+  }
   for (let h = 0; h < 24; h++) {
     const a = 180 + h * 15;
     const [x1, y1] = polar(r - (h % 6 === 0 ? 12 : 6), a), [x2, y2] = polar(r, a);
     g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e8dcc0" stroke-opacity="0.5" stroke-width="1"/>`;
   }
-  [['Noite (✧)', 180, 62], ['Amanhecer (🜢)', 315, 58], ['Entardecer (🜬)', 45, 58]].forEach(([lab, a, rr]) => {
-    const [x, y] = polar(rr, a);
-    g += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="9" letter-spacing="1" fill="#efe6d2" opacity="${period === lab ? 1 : 0.55}" style="font-family:'Jost',sans-serif;text-transform:uppercase">${lab}</text>`;
-  });
-  const [dx1, dy1] = polar(r - 20, da), [dx2, dy2] = polar(r, da);
-  g += `<line x1="${dx1}" y1="${dy1}" x2="${dx2}" y2="${dy2}" stroke="#f3d08a" stroke-width="3" stroke-linecap="round"/>`;
+  const marca = (a) => { const [mx1, my1] = polar(r - 20, a), [mx2, my2] = polar(r, a); return `<line x1="${mx1}" y1="${my1}" x2="${mx2}" y2="${my2}" stroke="#f3d08a" stroke-width="3" stroke-linecap="round"/>`; };
+  g += marca(da);
+  if (modo === 'luz' && !polarLuz) g += marca(sa);
   g += `<circle cx="500" cy="500" r="${r}" fill="none" stroke="rgba(201,164,92,0.85)" stroke-width="1.5"/>`;
   return g;
 }
@@ -280,9 +327,9 @@ function monthRing(r1, r2, active) {
 }
 function seasonRing(r1, r2, active) {
   return ring(r1, r2, 12, 0, active, (i, x, y, on) => {
-    const f = FESTIVALS[i];
+    const k = festAt(i), f = FESTIVALS[k];
     return f
-      ? iconSVG(ICONS[i], x, y, 32, on ? '#f3d08a' : '#e8dcc0', `${f.name} — ${festData(i)}\n${f.theme}`)
+      ? iconSVG(ICONS[k], x, y, 32, on ? '#f3d08a' : '#e8dcc0', `${f.name} — ${festData(k)}\n${f.theme}`)
       : `<circle cx="${x}" cy="${y}" r="2" fill="#c9a45c" opacity="0.5"/>`;
   });
 }
@@ -311,7 +358,7 @@ function buildSVG(s) {
   g += monthRing(230, 282, s.month);
   g += moonRing(170, 230, s.moonDays, s.moonIndex, festasMarks(s));
   g += weekRing(110, 170, s.weekIndex);
-  g += dayCore(110, s.period, '', s.dawnH);
+  g += dayCore(110, s.period, '', s.dawnH, { setH: s.setH, polar: s.luzPolar }, 'luz');
   g += hand(s.weekAngle, 110, 158, '#efe6d2');
   g += hand(s.moonAngle, 170, 214, '#b9c6db');
   g += hand(s.monthAngle, 230, 268, '#e0906a');
@@ -332,7 +379,9 @@ function buildMystSVG(s) {
   g += monthRing(230, 282, s.month);
   g += moonRing(170, 230, s.moonDays, s.moonIndex);
   g += weekRing(110, 170, s.weekIndex);
-  g += dayCore(110, s.period, '', s.dawnH);
+  /* mesmo disco da Liturgia, com id próprio do gradiente: os dois SVGs convivem no documento e um gradiente dentro de um
+     contêiner display:none (a outra aba) não renderiza — id repetido faria o disco ficar todo escuro */
+  g += dayCore(110, s.period, '-myst', s.dawnH, { setH: s.setH, polar: s.luzPolar }, 'luz');
   return `<svg viewBox="40 40 920 920" class="clock" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
 }
 function buildMystList() {
@@ -401,7 +450,7 @@ document.getElementById('btnNow').onclick = () => { mode = 'live'; start(); };
 document.getElementById('btnPlay').onclick = () => { mode = mode === 'playing' ? 'paused' : 'playing'; start(); };
 document.getElementById('btnPast').onclick = () => { direction = -1; if (mode !== 'playing') { mode = 'playing'; } start(); };
 document.getElementById('btnFut').onclick = () => { direction = 1; if (mode !== 'playing') { mode = 'playing'; } start(); };
-document.getElementById('dt').onchange = (e) => { if (e.target.value) { simTime = new Date(e.target.value).getTime(); mode = 'paused'; start(); } };
+document.getElementById('dt').onchange = (e) => { if (e.target.value) { simTime = CoelumTz.parseLocal(e.target.value); mode = 'paused'; start(); } };
 document.getElementById('speeds').innerHTML = SPEEDS.map((sp) =>
   `<button class="speed${sp.v === speed ? ' speed-on' : ''}" data-v="${sp.v}">${sp.label}</button>`).join('');
 document.getElementById('speeds').querySelectorAll('button').forEach((b) => {
@@ -575,7 +624,7 @@ function moonInfo(date) {
   while (newMoonJD(k) > jd) k--;
   const nm0 = newMoonJD(k), nm1 = newMoonJD(k + 1);
   const age = jd - nm0, frac = age / (nm1 - nm0);
-  const phaseIndex = Math.floor(frac * 8 + 0.5) % 8;
+  const phaseIndex = phaseIndexDe(ms, frac);
   return { age, frac, elong: frac * 360, phaseName: PHASES[phaseIndex], phaseIndex };
 }
 /* Mês lunar do Calendário Litúrgico (começa no dia litúrgico seguinte à Lua Nova; nome e número como no relógio) */
@@ -586,7 +635,7 @@ function lunarMonthK(k) {
   return { k, month, name: monthName(month), roman: ROMAN[month], days: next - startDay, startDay, dates, start: dates[0], end: dates[dates.length - 1] };
 }
 function lunarMonth(x) {
-  const ms = x instanceof Date ? x.getTime() : (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? new Date(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10), 12).getTime() : Number(x));
+  const ms = x instanceof Date ? x.getTime() : (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? CoelumTz.make(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10), 12) : Number(x));
   if (!isFinite(ms)) return null;
   const L = litDay(ms);
   let k = Math.floor((ms / DAY_MS + 2440587.5 - 2451550.09765) / 29.530588853);
@@ -601,5 +650,5 @@ function amanhecer(x) {
   const r = amanhecerDoDia(Math.floor((ms - new Date(ms).getTimezoneOffset() * 60000) / DAY_MS));
   return { horas: r.h, padrao: r.padrao, motivo: r.motivo, estado: aEstado };
 }
-window.LiturgyKit = { dialSVG, moonInfo, civilOfLitDay, WEEK, PHASES, litDay, lunarMonth, lunarMonthK, amanhecer, setLocal: definirLocal, setHemisferio: definirHemi, hemisferio: () => hemi, estacoes: () => seasons().slice(), clearLocal: () => limparLocal('padrao'), DAWN };
+window.LiturgyKit = { dialSVG, moonInfo, civilOfLitDay, WEEK, PHASES, litDay, lunarMonth, lunarMonthK, amanhecer, setLocal: definirLocal, setHemisferio: definirHemi, hemisferio: () => hemi, estacoes: () => seasons().slice(), clearLocal: () => limparLocal('padrao'), limparMemo: () => aMemo.clear(), DAWN };
 })();

@@ -152,13 +152,26 @@ function draw(){
   ctx.font='11px Inter,sans-serif';ctx.fillStyle='rgba(180,190,220,.6)';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText('N',pN.x,pN.y-8);ctx.fillText('S',pS.x,pS.y+14);
 }
 
-const loc={lat:null,lon:-new Date().getTimezoneOffset()/4,src:'fuso',acc:null,pending:false,asked:false};
+const fusoLon=()=>-new Date().getTimezoneOffset()/4;
+/* rotulo: nome do lugar escolhido no painel "Local e fuso do mapa"; simulada: lugar escolhido à mão (não é o do aparelho) */
+const loc={lat:null,lon:fusoLon(),src:'fuso',acc:null,pending:false,asked:false,rotulo:'',simulada:false};
+/* Fuso simulado do Mapa Astral (CoelumTz): só vale enquanto a aba Urano está aberta NO modo Mapa Astral.
+   Em qualquer outro caso o fuso volta ao do aparelho, e o amanhecer da Liturgia (que tem memo próprio) é recalculado. */
+let tzAtual='';
+function tzSync(){
+  if(!window.CoelumTz)return;
+  const z=(state.active&&state.viewMode==='astral'&&window.CoelumLocal)?(window.CoelumLocal.fuso()||null):null;
+  const k=z||'';
+  if(k===tzAtual)return;
+  tzAtual=k;CoelumTz.set(z);
+  if(window.LiturgyKit&&LiturgyKit.limparMemo)LiturgyKit.limparMemo();
+}
 let astralHover=false,astralInfoText='';
 function buildAstralCards(A){
   const card=(label,val,sub,col)=>`<div class="ou-ai"${col?` style="border-left:3px solid ${esc(col)}"`:''}><b${col?` style="color:${esc(col)}"`:''}>${esc(label)}</b><span>${esc(val)}</span>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
   const hemi=(v,p,n)=>`${dd(Math.abs(v),2)}° ${v>=0?p:n}`;
   let locVal,locSub;
-  if(loc.src==='gps'){locVal=`${hemi(loc.lat,'N','S')}, ${hemi(loc.lon,'L','O')}`;locSub=`GPS do navegador${loc.acc?` · ±${Math.round(loc.acc)} m`:''}`;}
+  if(loc.src==='gps'){locVal=`${hemi(loc.lat,'N','S')}, ${hemi(loc.lon,'L','O')}`;locSub=loc.rotulo?`${loc.rotulo}${loc.acc?` · ±${Math.round(loc.acc)} m`:''}`:`GPS do navegador${loc.acc?` · ±${Math.round(loc.acc)} m`:''}`;}
   else{locVal=`${hemi(loc.lon,'L','O')} (fuso)`;locSub=loc.pending?'Obtendo localização…':'Aproximado pelo fuso horário · latitude indisponível';}
   let sunVal,sunSub;
   if(A.polar==='dia'){sunVal='Sol da meia-noite';sunSub='O Sol não se põe hoje neste local';}
@@ -182,7 +195,8 @@ let astralKey='';
 function renderAstral(force){
   const host=document.getElementById('ou-astral-svg');if(!host)return;
   const A=computeAstral(window.AstralClock?AstralClock.date():new Date(),loc);
-  const key=Math.floor(A.date.getTime()/1000)+'|'+loc.src+'|'+loc.lat+'|'+loc.lon+'|'+loc.acc+'|'+loc.pending;
+  const rc=window.CoelumRing?window.CoelumRing.config():null;
+  const key=Math.floor(A.date.getTime()/1000)+'|'+loc.src+'|'+loc.lat+'|'+loc.lon+'|'+loc.acc+'|'+loc.pending+'|'+loc.rotulo+'|'+(rc?rc.on+rc.mode+rc.view:'')+'|'+(window.CoelumTz?(CoelumTz.get()||''):'');
   if(force||key!==astralKey){
     astralKey=key;
     host.innerHTML=buildAstralSVG(A);
@@ -204,7 +218,7 @@ function requestLocation(force){
   if(!navigator.geolocation){emit_erro({code:2,message:'sem suporte'});return;}
   loc.pending=true;
   navigator.geolocation.getCurrentPosition(p=>{
-    loc.lat=p.coords.latitude;loc.lon=p.coords.longitude;loc.acc=p.coords.accuracy;loc.src='gps';loc.pending=false;
+    loc.lat=p.coords.latitude;loc.lon=p.coords.longitude;loc.acc=p.coords.accuracy;loc.src='gps';loc.pending=false;loc.rotulo='';loc.simulada=false;
     emite('calendarium:localizacao',{lat:loc.lat,lon:loc.lon,acc:loc.acc});
     if(state.viewMode==='astral')renderAstral(true);
   },err=>{
@@ -222,6 +236,11 @@ function buildAstralLegend(sec,item){
   const n=document.createElement('p');n.className='ou-note';
   n.textContent='O mostrador central marca a hora solar verdadeira do local (meio-dia no topo, meia-noite embaixo) e a haste dourada é o Sol. O mapa inteiro gira para manter o Sol na posição dessa hora; os demais astros ficam nas suas longitudes eclípticas reais. Os raios das órbitas são simbólicos.';
   legendEl.appendChild(n);
+  if(window.CoelumRing&&window.CoelumRing.enabled()){
+    const n2=document.createElement('p');n2.className='ou-note';
+    n2.textContent='Anel das constelações (além do anel dos signos): o símbolo de cada constelação fica na longitude eclíptica do seu centro, já com a precessão da data. O traço liga o símbolo à sua longitude exata; o contorno dourado marca a constelação por onde o Sol passa. No modo Diagramas, o anel vira um disco de céu noturno e cada constelação aparece como a sua figura de estrelas ligadas por linhas (as estrelas miúdas ao fundo são só ambientação).';
+    legendEl.appendChild(n2);
+  }
 }
 
 let nowDateEl=null,nowSunEl=null,nowMoonEl=null,legendFrame=0;
@@ -293,7 +312,7 @@ function animLoop(){
   if(legendFrame%20===0){updateNowSection();if(!state.hovering)infoBar.textContent=defaultInfo();}
 }
 
-function setMode(m){state.viewMode=m;document.querySelectorAll('#ou-mode-group .ou-pill').forEach(b=>{const on=b.dataset.mode===m;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});document.getElementById('ouranosView').classList.toggle('astral-on',m==='astral');buildLegend();if(m==='astral'){astralHover=false;requestLocation();renderAstral(true);}else{infoBar.textContent=defaultInfo();if(started)ajustaCanvas();}}
+function setMode(m){state.viewMode=m;tzSync();if(m==='astral'&&window.CoelumLocal){try{CoelumLocal.sincronizar();}catch(e){}}document.querySelectorAll('#ou-mode-group .ou-pill').forEach(b=>{const on=b.dataset.mode===m;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});document.getElementById('ouranosView').classList.toggle('astral-on',m==='astral');buildLegend();if(m==='astral'){astralHover=false;requestLocation();renderAstral(true);}else{infoBar.textContent=defaultInfo();if(started)ajustaCanvas();}}
 function setSpeed(v){state.simSpeed=v;document.querySelectorAll('#ou-speed-group .ou-pill').forEach(b=>{const on=+b.dataset.spd===v;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});}
 function togglePause(){state.autoRotate=!state.autoRotate;pauseBtn.textContent=state.autoRotate?'⏸ Pausar':'▶ Retomar';}
 function takeSnapshot(){
@@ -376,16 +395,22 @@ function init(){
 return {
   astral:(d,l)=>computeAstral(d||new Date(),l||loc),
   astralSVG:(d,l)=>buildAstralSVG(computeAstral(d||new Date(),l||loc)),
-  setLocation(lat,lon){loc.lat=lat;loc.lon=lon;loc.src='gps';loc.asked=true;emite('calendarium:localizacao',{lat,lon,acc:null});if(state.viewMode==='astral')renderAstral(true);},
+  /* simulada=true: lugar escolhido no painel "Local e fuso do mapa". Vale só para o Mapa Astral: NÃO avisa a Liturgia
+     (nada de calendarium:localizacao), para que o amanhecer e o hemisfério dela continuem os do aparelho. */
+  setLocation(lat,lon,rotulo,simulada){loc.lat=lat;loc.lon=lon;loc.src='gps';loc.asked=true;loc.acc=null;loc.pending=false;loc.rotulo=rotulo||'';loc.simulada=!!simulada;if(!simulada)emite('calendarium:localizacao',{lat,lon,acc:null});if(state.viewMode==='astral')renderAstral(true);},
+  /* volta ao estado "sem localização" (só a longitude do fuso, sem latitude), como num aparelho que negou o GPS */
+  clearLocation(){loc.lat=null;loc.lon=fusoLon();loc.src='fuso';loc.acc=null;loc.pending=false;loc.rotulo='';loc.simulada=false;if(state.viewMode==='astral')renderAstral(true);},
   /* leitura da localização em uso (src 'gps' = latitude conhecida; 'fuso' = só longitude aproximada) e novo pedido ao navegador */
-  location(){return {lat:loc.lat,lon:loc.lon,acc:loc.acc,src:loc.src,pending:loc.pending};},
+  location(){return {lat:loc.lat,lon:loc.lon,acc:loc.acc,src:loc.src,pending:loc.pending,rotulo:loc.rotulo,simulada:loc.simulada};},
   requestLocation,
-  activate(){init();state.active=true;infoBar.textContent=defaultInfo();if(state.viewMode==='astral')renderAstral(true);},
-  deactivate(){state.active=false;},
+  activate(){init();state.active=true;tzSync();infoBar.textContent=defaultInfo();if(state.viewMode==='astral')renderAstral(true);},
+  deactivate(){state.active=false;tzSync();},
   /* usado pelo astral.js após mudar o relógio: redesenha já (sem esperar o animLoop) */
   /* estado visual (zoom, ângulos, modo) e resolução do canvas: usado pelos testes de redimensionamento */
   estadoVisual(){return {zoom:state.zoom,aX:state.aX,aY:state.aY,mode:state.viewMode,escala:kCanvas,canvasW:canvas.width,canvasH:canvas.height,ephDate:state.ephDate.toISOString()};},
   astralRefresh(){if(state.active&&state.viewMode==='astral'){animLoop.lastA=performance.now();renderAstral(true);}},
+  /* usados pelo painel "Local e fuso do mapa" (coelum-local.js) */
+  tzSync,rebuildLegend:buildLegend,
   info(){
     const elong=state.snap?state.snapElongation:state.elongation;
     const shown=state.snap?state.snapPlanets:state.planets;

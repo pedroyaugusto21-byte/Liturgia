@@ -55,6 +55,9 @@
     padding: 20px;
   }
   .choice.hide { opacity: 0; pointer-events: none; }
+  /* monograma "PA" (decorativo) acima do título; 20px entre os dois; o conjunto fica centralizado */
+  .choice-head { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .choice-monograma { display: block; height: 50px; width: auto; filter: drop-shadow(0 0 4px rgba(201,160,80,.30)); }
   .choice-title { font-family: 'Cormorant Garamond', serif; letter-spacing: 0.35em; text-transform: uppercase; font-size: 12px; color: #c9a45c; text-align: center; }
   .choice-btns { display: flex; gap: 28px; flex-wrap: wrap; justify-content: center; }
   .choice-btn {
