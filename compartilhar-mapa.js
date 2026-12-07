@@ -88,6 +88,9 @@
     var el = document.querySelector('#ou-astral-svg svg');
     if (!dados || !el) return Promise.reject(new Error('sem-mapa'));
     var avisos = [];
+    /* com zoom (astral-zoom.js) o <svg> vivo mostra só um recorte: a imagem sempre leva o mapa inteiro (viewBox original em data-vb) */
+    var vbOrig = el.getAttribute('data-vb');
+    if (vbOrig) { el = el.cloneNode(true); el.setAttribute('viewBox', vbOrig); el.removeAttribute('data-vb'); }
     var vb = (el.getAttribute('viewBox') || '0 0 1000 1000').split(/\s+/).map(Number);
     var altSvg = Math.round(LARGURA * vb[3] / vb[2]);
     var texto = new XMLSerializer().serializeToString(el);

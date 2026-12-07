@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icone-lira-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icone-lira-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="application-version" content="8.2.0">
+<meta name="application-version" content="8.2.1">
 <meta name="theme-color" content="#0a0e14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -232,6 +232,15 @@
           <button type="button" class="ou-pill" data-m="88" aria-pressed="false">Todas as 88</button>
         </div>
       </div>
+      <div class="az-bar" role="group" aria-label="Zoom do mapa astral">
+        <label for="az-zoom">Zoom</label>
+        <button type="button" class="ou-btn" id="az-menos" aria-label="Diminuir o zoom">−</button>
+        <input type="range" id="az-zoom" min="100" max="600" step="5" value="100" aria-label="Zoom do mapa astral">
+        <button type="button" class="ou-btn" id="az-mais" aria-label="Aumentar o zoom">+</button>
+        <output id="az-pct" for="az-zoom">100%</output>
+        <button type="button" class="ou-btn" id="az-reset">Centralizar</button>
+      </div>
+      <p class="az-dica">Ctrl (ou ⌘) + rolagem, pinça com dois dedos ou toque duplo também dão zoom; arraste para mover o mapa.</p>
       <div id="ou-astral-wrap"><div id="ou-astral-svg"></div></div>
       <div id="ou-info-bar">✨ Passe o mouse sobre a esfera para explorar</div>
       <div class="ou-controls">
@@ -373,6 +382,7 @@
 <script src="coelum-mapa.js"></script>
 <script src="coelum-local.js"></script>
 <script src="compartilhar-mapa.js"></script>
+<script src="astral-zoom.js"></script>
 <script src="tour.js"></script>
 <script src="lembretes.js"></script>
 <script src="atualizacao.js"></script>
