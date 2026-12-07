@@ -15,9 +15,18 @@ const state={
   planets:PLANETS_DEF.map((p,i)=>({...p,lon:pos0[KEYS[i]]})),
   elongation:pos0.elongation,simDays:0,ephDate:new Date(START),
   snap:false,snapPlanets:null,snapElongation:null,
-  active:false,projStars:[],projPlanets:[],hovering:false,
+  active:false,projStars:[],projCons:[],projPlanets:[],hovering:false,
 };
 
+/* CAMADAS (8.2.0): independentes da aba. Cada aba só define o ponto de partida; os botões valem em todas.
+   const = as 88 constelações (diagramas ou símbolos) sobre a esfera; inner/outer = anéis da esfera interior/exterior. */
+const layers={const:true,inner:false,outer:false,view:'diagramas'};
+function layerDefaults(m){
+  if(m==='stars'){layers.const=true;layers.inner=false;layers.outer=false;}
+  else if(m==='both'){layers.const=true;layers.inner=true;layers.outer=true;}
+  else if(m==='rings'||m==='timeu'){layers.const=false;layers.inner=true;layers.outer=true;}
+  /* 'astral': não altera as camadas */
+}
 const canvas=document.getElementById('ou-canvas');
 const ctx=canvas.getContext('2d');
 const infoBar=document.getElementById('ou-info-bar');
@@ -34,6 +43,29 @@ function aplicaReduzido(){if(reduzido()){state.autoRotate=false;pauseBtn.textCon
 aplicaReduzido();
 if(mqReduzido&&mqReduzido.addEventListener)mqReduzido.addEventListener('change',aplicaReduzido);
 
+const CONIMG={};
+function conArq(c){return window.CoelumRing?CoelumRing.arquivo(c):c.n;}
+function conImg(c,view){
+  const k=view+'|'+c.a;let e=CONIMG[k];
+  if(e)return e.ok?e.cv:null;
+  e=CONIMG[k]={ok:false};
+  const nome=view==='diagramas'?encodeURIComponent(conArq(c).replace(/_/g,''))+'.png':encodeURIComponent(conArq(c))+'.png';
+  const im=new Image();
+  im.onload=()=>{
+    try{
+      const S=view==='diagramas'?160:112,cv=document.createElement('canvas');cv.width=cv.height=S;
+      const g=cv.getContext('2d');g.drawImage(im,0,0,S,S);
+      if(view==='diagramas'){
+        const d=g.getImageData(0,0,S,S),q=d.data;
+        for(let i=0;i<q.length;i+=4){const a=1.4*(q[i]+q[i+1]+q[i+2])/255-.62;q[i+3]=Math.round(Math.max(0,Math.min(1,a))*q[i+3]);}
+        g.putImageData(d,0,0);
+      }
+      e.cv=cv;e.ok=true;
+    }catch(err){ /* sem getImageData: fica a sigla */ }
+  };
+  im.src=(view==='diagramas'?'diagramas/':'simbolos/')+nome;
+  return null;
+}
 function planetInfo(p){
   const z=zodiacPos(p.lon);
   const extra = p.index===0 ? ` · ${phaseName(state.snap?state.snapElongation:state.elongation)}` : '';
@@ -107,11 +139,11 @@ function draw(){
   for(let lat=-80;lat<=80;lat+=20){const lr=lat*Math.PI/180,r=Math.cos(lr),y=Math.sin(lr);ctx.beginPath();let ff=true;for(let i=0;i<=seg;i++){const a=2*Math.PI*i/seg,v=applyMat(matMul(rotX(state.aX),rotY(state.aY)),[r*Math.cos(a),y,r*Math.sin(a)]);ff?(ctx.moveTo(CX2+v[0]*state.zoom,CY2-v[1]*state.zoom),ff=false):ctx.lineTo(CX2+v[0]*state.zoom,CY2-v[1]*state.zoom);}ctx.strokeStyle='rgba(100,120,180,0.06)';ctx.lineWidth=.5;ctx.stroke();}
   for(let lon=0;lon<360;lon+=20){const lr=lon*Math.PI/180;ctx.beginPath();let ff=true;for(let i=0;i<=seg;i++){const l2=Math.PI*(i/seg-.5),v=applyMat(matMul(rotX(state.aX),rotY(state.aY)),[Math.cos(l2)*Math.cos(lr),Math.sin(l2),Math.cos(l2)*Math.sin(lr)]);ff?(ctx.moveTo(CX2+v[0]*state.zoom,CY2-v[1]*state.zoom),ff=false):ctx.lineTo(CX2+v[0]*state.zoom,CY2-v[1]*state.zoom);}ctx.strokeStyle='rgba(100,120,180,0.05)';ctx.lineWidth=.5;ctx.stroke();}
   const vm=state.viewMode,showS=vm==='stars'||vm==='both',showR=vm==='rings'||vm==='both',showT=vm==='timeu';
-  if(showR||showT){
-    for(let lat=-60;lat<=60;lat+=30){const lr=lat*Math.PI/180,r=Math.cos(lr)*OUTER_SCALE,y=Math.sin(lr)*OUTER_SCALE;ctx.beginPath();let ff=true;for(let i=0;i<=seg;i++){const a=2*Math.PI*i/seg,v=applyMat(matMul(rotX(state.aX),rotY(state.aY)),[r*Math.cos(a),y,r*Math.sin(a)]);ff?(ctx.moveTo(CX2+v[0]*state.zoom,CY2-v[1]*state.zoom),ff=false):ctx.lineTo(CX2+v[0]*state.zoom,CY2-v[1]*state.zoom);}ctx.strokeStyle='rgba(80,140,200,0.04)';ctx.lineWidth=.4;ctx.stroke();}
-    for(const ring of INNER_RINGS)drawRing(ring);
-    drawZodiacBand(showT);
-    for(const ring of OUTER_RINGS)drawRing(ring,OUTER_SCALE,true);
+  if(showR||showT||layers.inner||layers.outer){
+    if(layers.outer)for(let lat=-60;lat<=60;lat+=30){const lr=lat*Math.PI/180,r=Math.cos(lr)*OUTER_SCALE,y=Math.sin(lr)*OUTER_SCALE;ctx.beginPath();let ff=true;for(let i=0;i<=seg;i++){const a=2*Math.PI*i/seg,v=applyMat(matMul(rotX(state.aX),rotY(state.aY)),[r*Math.cos(a),y,r*Math.sin(a)]);ff?(ctx.moveTo(CX2+v[0]*state.zoom,CY2-v[1]*state.zoom),ff=false):ctx.lineTo(CX2+v[0]*state.zoom,CY2-v[1]*state.zoom);}ctx.strokeStyle='rgba(80,140,200,0.04)';ctx.lineWidth=.4;ctx.stroke();}
+    if(layers.inner)for(const ring of INNER_RINGS)drawRing(ring);
+    if(showR||showT)drawZodiacBand(showT);
+    if(layers.outer)for(const ring of OUTER_RINGS)drawRing(ring,OUTER_SCALE,true);
     if(showT){const eclT=23.5*Math.PI/180,cosT=Math.cos(eclT),sinT=Math.sin(eclT);const dXYZ=[Math.cos(Math.PI/2),sinT*Math.sin(Math.PI/2),Math.sin(Math.PI/2)*cosT];const dP=proj(dXYZ,state.aX,state.aY,state.zoom,CX2,CY2);if(dP.z>=-.2){ctx.font='italic 10px Inter,sans-serif';ctx.fillStyle=ha('#D4A843',Math.max(.3,Math.min(1,dP.z+.5)));ctx.textAlign='center';ctx.fillText('Faixa do Diferente',dP.x,dP.y-18);}const sXYZ=[Math.cos(3*Math.PI/2)*OUTER_SCALE,0,Math.sin(3*Math.PI/2)*OUTER_SCALE];const sP=proj(sXYZ,state.aX,state.aY,state.zoom,CX2,CY2);if(sP.z>=-.2){ctx.font='italic 10px Inter,sans-serif';ctx.fillStyle=ha('#5B8FD8',Math.max(.3,Math.min(1,sP.z+.5)));ctx.textAlign='center';ctx.fillText('Faixa do Mesmo',sP.x,sP.y-14);}}
   }
   state.projStars=[];
@@ -120,7 +152,7 @@ function draw(){
       const sps=con.stars.map(st=>{const xyz=raDecXYZ(st.ra,st.dec);return{...proj(xyz,state.aX,state.aY,state.zoom,CX2,CY2),mag:st.mag};});
       for(const [ai,bi] of con.lines){const a=sps[ai],b=sps[bi];const front=(a.z+b.z)/2>=0;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=ha('#6688AA',front?.3:.08);ctx.lineWidth=.8;if(!front)ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);}
       for(const sp of sps){const front=sp.z>=0,r=magR(sp.mag)*(front?1:.6),op=magO(sp.mag)*(front?1:.25);if(front&&r>2){const g=ctx.createRadialGradient(sp.x,sp.y,0,sp.x,sp.y,r*4);g.addColorStop(0,ha('#AACCFF',op*.3));g.addColorStop(1,'rgba(170,204,255,0)');ctx.beginPath();ctx.arc(sp.x,sp.y,r*4,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();}ctx.beginPath();ctx.arc(sp.x,sp.y,r,0,Math.PI*2);ctx.fillStyle=ha(sp.mag<1?'#FFFFFF':sp.mag<2.5?'#DDEEFF':'#AABBCC',op);ctx.fill();}
-      const fs=sps.filter(s=>s.z>=0);if(fs.length){let cx3=0,cy3=0;for(const f of fs){cx3+=f.x;cy3+=f.y;}ctx.font='10px Inter,sans-serif';ctx.fillStyle=ha('#8899BB',Math.min(.55,.2+fs[0].z*.5));ctx.textAlign='center';ctx.fillText(con.abbr,cx3/fs.length,cy3/fs.length-10);}
+      const fs=sps.filter(s=>s.z>=0);if(fs.length&&!layers.const){let cx3=0,cy3=0;for(const f of fs){cx3+=f.x;cy3+=f.y;}ctx.font='10px Inter,sans-serif';ctx.fillStyle=ha('#8899BB',Math.min(.55,.2+fs[0].z*.5));ctx.textAlign='center';ctx.fillText(con.abbr,cx3/fs.length,cy3/fs.length-10);}
     }
     ctx.textAlign='center';ctx.textBaseline='bottom';
     for(const st of NAMED_STARS){
@@ -131,6 +163,21 @@ function draw(){
       if(front&&r>2.2){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*4);g.addColorStop(0,ha(st.c||'#FFFFFF',.28));g.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.arc(p.x,p.y,r*4,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();}
       ctx.beginPath();ctx.arc(p.x,p.y,rr,0,Math.PI*2);ctx.fillStyle=ha(st.c||'#FFFFFF',front?.95:.2);ctx.fill();
       if(front){if(st.m<=2.15){ctx.font='9px Inter,sans-serif';ctx.fillStyle=ha('#DCE8FF',.32+.38*Math.min(1,p.z));ctx.fillText(st.n,p.x,p.y-rr-2);}state.projStars.push({x:p.x,y:p.y,z:p.z,name:st.n,desig:st.d,mag:st.m});}
+    }
+  }
+  state.projCons=[];
+  if(layers.const&&window.CoelumRing){
+    const dg=layers.view==='diagramas',base=state.zoom*(dg?.27:.15);
+    const arr=CoelumRing.todas().map(c=>({c,p:proj(raDecXYZ(c.ra,c.dec),state.aX,state.aY,state.zoom,CX2,CY2)})).sort((u,v)=>u.p.z-v.p.z);
+    for(const {c,p} of arr){
+      const front=p.z>=0,sz=base*(front?(.8+.2*Math.min(1,p.z*2)):.7),al=front?(.45+.55*Math.min(1,p.z*2.2)):(dg?.2:.22),im=conImg(c,layers.view);
+      ctx.save();
+      if(!dg){ctx.beginPath();ctx.arc(p.x,p.y,sz/2,0,Math.PI*2);ctx.fillStyle=ha('#0a0e14',al*.92);ctx.fill();ctx.strokeStyle=ha('#c9a84c',al*.85);ctx.lineWidth=front?1.1:.7;ctx.stroke();}
+      ctx.globalAlpha=al;
+      if(im)ctx.drawImage(im,p.x-sz/2,p.y-sz/2,sz,sz);
+      else{ctx.font='bold 9px Inter,sans-serif';ctx.fillStyle='#c9a84c';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.a,p.x,p.y);}
+      ctx.restore();
+      if(front)state.projCons.push({x:p.x,y:p.y,z:p.z,r:Math.max(10,sz/2*(dg?.8:1)),c});
     }
   }
   state.projPlanets=[];
@@ -273,24 +320,38 @@ function buildLegend(){
   const item=(html)=>`<span class="leg-item">${html}</span>`;
   if(vm==='astral'){buildAstralLegend(sec,item);return;}
   buildNowSection();
-  if(vm==='rings'||vm==='both'||vm==='timeu'){
-    sec(vm==='timeu'?'Faixa do Diferente (Eclíptica/Zodíaco)':'Faixa do Zodíaco',ZODIAC.map(z=>item(`<span class="leg-sym" style="color:${z.col}">${z.sym}</span>${z.name}`)).join(''));
-    sec('Anéis — Esfera Interior',INNER_RINGS.map(r=>item(`<span class="leg-dot" style="background:${r.col}"></span>${r.name}`)).join(''));
-    sec('Anéis — Esfera Exterior',OUTER_RINGS.map(r=>item(`<span class="leg-dot" style="background:${r.col}"></span>${r.name}${vm==='timeu'&&r.name==='Equador Celeste'?'<span style="color:#4a7dd8;margin-left:4px">— Faixa do Mesmo</span>':''}`)).join(''));
-    if(vm==='timeu'){const n=document.createElement('p');n.className='ou-note';n.innerHTML='No Timeu, Platão descreve a Alma do Mundo como duas faixas em X: a <span style="color:#4a7dd8">Faixa do Mesmo</span> (Equador Celeste) e a <span style="color:#c9a84c">Faixa do Diferente</span> (Eclíptica/Zodíaco), dividida em 7 círculos pelas proporções do <strong>Λ Lambda</strong> (1·2·4·8 e 1·3·9·27).';legendEl.appendChild(n);}
-    if(vm!=='timeu')sec('Órbitas Planetárias',PLANETS_DEF.map(p=>item(`<span class="leg-sym">${p.sym}</span><span class="leg-dot" style="background:${p.col}"></span>${p.name}`)).join(''));
-  }
-  if(vm==='stars'||vm==='both'){
+  if(vm==='rings'||vm==='both'||vm==='timeu')sec(vm==='timeu'?'Faixa do Diferente (Eclíptica/Zodíaco)':'Faixa do Zodíaco',ZODIAC.map(z=>item(`<span class="leg-sym" style="color:${z.col}">${z.sym}</span>${z.name}`)).join(''));
+  if(layers.inner)sec('Anéis — Esfera Interior',INNER_RINGS.map(r=>item(`<span class="leg-dot" style="background:${r.col}"></span>${r.name}`)).join(''));
+  if(layers.outer)sec('Anéis — Esfera Exterior',OUTER_RINGS.map(r=>item(`<span class="leg-dot" style="background:${r.col}"></span>${r.name}${vm==='timeu'&&r.name==='Equador Celeste'?'<span style="color:#4a7dd8;margin-left:4px">— Faixa do Mesmo</span>':''}`)).join(''));
+  if(vm==='timeu'){const n=document.createElement('p');n.className='ou-note';n.innerHTML='No Timeu, Platão descreve a Alma do Mundo como duas faixas em X: a <span style="color:#4a7dd8">Faixa do Mesmo</span> (Equador Celeste) e a <span style="color:#c9a84c">Faixa do Diferente</span> (Eclíptica/Zodíaco), dividida em 7 círculos pelas proporções do <strong>Λ Lambda</strong> (1·2·4·8 e 1·3·9·27).';legendEl.appendChild(n);}
+  if(vm==='rings'||vm==='both')sec('Órbitas Planetárias',PLANETS_DEF.map(p=>item(`<span class="leg-sym">${p.sym}</span><span class="leg-dot" style="background:${p.col}"></span>${p.name}`)).join(''));
+  if(vm==='stars'||vm==='both'||layers.const){
     sec(`Constelações (${CONSTELLATIONS.length})`,CONSTELLATIONS.map(c=>item(`<span style="font-family:monospace;color:#4a7dd8;font-size:.65rem">${c.abbr}</span>${c.name}`)).join(''));
     sec(`Estrelas Nomeadas (${NAMED_STARS.length})`,item('passe o mouse sobre uma estrela para identificá-la'));
   }
 }
 function buildCatalog(){
-  const grid=document.getElementById('ou-cat-grid');
-  grid.innerHTML=SYMBOL_CATALOG.map(c=>`<figure class="ou-cat">
-    <span class="ou-cat-sym"><img src="simbolos/${esc(c.f)}.png" alt="Símbolo da constelação ${esc(c.n)}" width="56" height="56" loading="lazy" decoding="async"></span>
+  const grid=document.getElementById('ou-cat-grid'),dg=layers.view==='diagramas';
+  const t=document.getElementById('ou-cat-title');if(t)t.textContent=dg?'Catálogo de diagramas das constelações':'Catálogo de símbolos das constelações';
+  grid.classList.toggle('dg',dg);
+  grid.innerHTML=SYMBOL_CATALOG.map(c=>{
+    const arq=window.CoelumRing?CoelumRing.arquivo({n:c.n}):c.f,src=dg?'diagramas/'+encodeURIComponent(arq.replace(/_/g,''))+'.png':'simbolos/'+encodeURIComponent(arq)+'.png';
+    return `<figure class="ou-cat">
+    <span class="ou-cat-sym"><img src="${src}" alt="${dg?'Diagrama':'Símbolo'} da constelação ${esc(c.n)}" width="56" height="56" loading="lazy" decoding="async"></span>
     <figcaption><b>${esc(c.a)}</b>${esc(c.p)}<em>${esc(c.n)}</em></figcaption>
-  </figure>`).join('');
+  </figure>`;}).join('');
+}
+function syncLayerUI(){
+  const q=id=>document.getElementById(id);
+  const onoff=(id,on,txtOn,txtOff)=>{const b=q(id);if(!b)return;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?txtOn:txtOff;};
+  onoff('ou-lyr-const',layers.const,'Retirar as constelações','Mostrar as constelações');
+  onoff('ou-lyr-inner',layers.inner,'Retirar: Anéis — Esfera Interior','Mostrar: Anéis — Esfera Interior');
+  onoff('ou-lyr-outer',layers.outer,'Retirar: Anéis — Esfera Exterior','Mostrar: Anéis — Esfera Exterior');
+  document.querySelectorAll('#ou-lyr-view .ou-pill').forEach(b=>{const on=b.dataset.v===layers.view;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
+}
+function setLayer(k,v){
+  if(k==='view'){layers.view=v;buildCatalog();}else layers[k]=v;
+  syncLayerUI();buildLegend();
 }
 
 function animLoop(){
@@ -313,7 +374,7 @@ function animLoop(){
   if(legendFrame%20===0){updateNowSection();if(!state.hovering)infoBar.textContent=defaultInfo();}
 }
 
-function setMode(m){state.viewMode=m;tzSync();if(m==='astral'&&window.CoelumLocal){try{CoelumLocal.sincronizar();}catch(e){}}document.querySelectorAll('#ou-mode-group .ou-pill').forEach(b=>{const on=b.dataset.mode===m;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});document.getElementById('ouranosView').classList.toggle('astral-on',m==='astral');buildLegend();if(m==='astral'){astralHover=false;requestLocation();renderAstral(true);}else{infoBar.textContent=defaultInfo();if(started)ajustaCanvas();}}
+function setMode(m){state.viewMode=m;layerDefaults(m);syncLayerUI();tzSync();if(m==='astral'&&window.CoelumLocal){try{CoelumLocal.sincronizar();}catch(e){}}document.querySelectorAll('#ou-mode-group .ou-pill').forEach(b=>{const on=b.dataset.mode===m;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});document.getElementById('ouranosView').classList.toggle('astral-on',m==='astral');buildLegend();if(m==='astral'){astralHover=false;requestLocation();renderAstral(true);}else{infoBar.textContent=defaultInfo();if(started)ajustaCanvas();}}
 function setSpeed(v){state.simSpeed=v;document.querySelectorAll('#ou-speed-group .ou-pill').forEach(b=>{const on=+b.dataset.spd===v;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});}
 function togglePause(){state.autoRotate=!state.autoRotate;pauseBtn.textContent=state.autoRotate?'⏸ Pausar':'▶ Retomar';}
 function takeSnapshot(){
@@ -357,6 +418,12 @@ let started=false;
 function init(){
   if(started)return;started=true;
   setMode(state.viewMode);setSpeed(state.simSpeed);
+  const bc=document.getElementById('ou-lyr-const'),bi=document.getElementById('ou-lyr-inner'),bo=document.getElementById('ou-lyr-outer');
+  if(bc)bc.onclick=()=>setLayer('const',!layers.const);
+  if(bi)bi.onclick=()=>setLayer('inner',!layers.inner);
+  if(bo)bo.onclick=()=>setLayer('outer',!layers.outer);
+  document.querySelectorAll('#ou-lyr-view .ou-pill').forEach(b=>{b.onclick=()=>setLayer('view',b.dataset.v);});
+  syncLayerUI();
   ajustaCanvas(true);buildLegend();buildCatalog();
   if(window.CalendariumResize)window.CalendariumResize.aoRedimensionar(()=>{if(ajustaCanvas()&&state.viewMode!=='astral')draw();});
   document.querySelectorAll('#ou-mode-group .ou-pill').forEach(b=>{b.onclick=()=>setMode(b.dataset.mode);});
@@ -378,6 +445,7 @@ function init(){
     const mx=(e.clientX-rect.left)*(W/rect.width),my=(e.clientY-rect.top)*(H/rect.height);
     let info=defaultInfo(),hit=false;
     for(const p of state.projPlanets){if(p.z>=0&&Math.hypot(p.x-mx,p.y-my)<14){info=planetInfo(p);hit=true;break;}}
+    if(!hit){for(let i=state.projCons.length-1;i>=0;i--){const k=state.projCons[i];if(Math.hypot(k.x-mx,k.y-my)<k.r){info=`${layers.view==='diagramas'?'☆':'✦'} ${k.c.p} (${k.c.n} · ${k.c.a})${k.c.fig?'':' — posição aproximada'}`;hit=true;break;}}}
     if(!hit){let best=null,bd=13;for(const s of state.projStars){const d=Math.hypot(s.x-mx,s.y-my);if(d<bd){bd=d;best=s;}}if(best)info=`★ ${best.name} — ${best.desig} · magnitude ${best.mag.toFixed(2)}`;}
     if(!hit){const ep=proj([0,0,0],state.aX,state.aY,state.zoom,CX2,CY2);if(ep.z>=0&&Math.hypot(ep.x-mx,ep.y-my)<14)info='🌍 Terra (centro)';}
     infoBar.textContent=info;
@@ -423,6 +491,7 @@ return {
   astralRefresh(){if(state.active&&state.viewMode==='astral'){animLoop.lastA=performance.now();renderAstral(true);}},
   /* usados pelo painel "Local e fuso do mapa" (coelum-local.js) */
   tzSync,rebuildLegend:buildLegend,
+  camadas(){return {const:layers.const,inner:layers.inner,outer:layers.outer,view:layers.view};},
   info(){
     const elong=state.snap?state.snapElongation:state.elongation;
     const shown=state.snap?state.snapPlanets:state.planets;
@@ -432,6 +501,7 @@ return {
       moon:{elong:+elong.toFixed(2),illum:+((1-Math.cos(elong*D2R))/2).toFixed(4),phase:phaseName(elong),x:moon.x,y:moon.y},
       planets:shown.map(p=>{const z=zodiacPos(p.lon);return{name:p.name,sym:p.sym,lon:+p.lon.toFixed(3),sign:ZODIAC[z.sign].name,deg:z.deg,min:z.min,text:z.text};}),
       stars:{named:NAMED_STARS.length,visible:state.projStars.length,visibleNames:state.projStars.slice(0,6).map(s=>s.name)},
+      cons:state.projCons.length,
       catalog:SYMBOL_CATALOG.length,defaultInfo:defaultInfo(),
     };
   },

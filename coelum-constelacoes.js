@@ -232,6 +232,8 @@
       try { if (typeof Ouranos !== 'undefined' && Ouranos.astralRefresh) Ouranos.astralRefresh(); } catch (e) { /* ignora */ }
     },
     list: list,
+    todas: function () { return build(); },   /* as 88 com ra/dec (centro) — usado pela esfera armilar (aba Urano) */
+    arquivo: arq,                              /* nome do arquivo a partir do nome latino (Canis Major → Canis_Major) */
     svg: svg,
     R_BASE: R_BASE
   };

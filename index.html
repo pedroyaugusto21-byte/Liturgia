@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icone-lira-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icone-lira-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="application-version" content="8.1.2">
+<meta name="application-version" content="8.2.0">
 <meta name="theme-color" content="#0a0e14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -242,6 +242,19 @@
           <button class="ou-pill" data-mode="timeu"><span aria-hidden="true">◎</span> Timeu</button>
           <button class="ou-pill" data-mode="astral"><span aria-hidden="true">✦</span> Mapa Astral</button>
         </div>
+        <div class="ou-layers ou-sky-only" role="group" aria-label="Camadas da esfera (valem em todas as abas)">
+          <div class="ou-lyr-row"><span class="ou-lyr-lab">Constelações (88)</span>
+            <div class="ou-pills" id="ou-lyr-view" role="group" aria-label="Como desenhar as constelações">
+              <button type="button" class="ou-pill active" data-v="diagramas" aria-pressed="true"><span aria-hidden="true">☆</span> Diagramas</button>
+              <button type="button" class="ou-pill" data-v="simbolos" aria-pressed="false"><span aria-hidden="true">✦</span> Símbolos</button>
+            </div>
+            <button type="button" class="ou-btn active" id="ou-lyr-const" aria-pressed="true">Retirar as constelações</button>
+          </div>
+          <div class="ou-lyr-row"><span class="ou-lyr-lab">Anéis</span>
+            <button type="button" class="ou-btn" id="ou-lyr-inner" aria-pressed="false">Mostrar: Anéis — Esfera Interior</button>
+            <button type="button" class="ou-btn" id="ou-lyr-outer" aria-pressed="false">Mostrar: Anéis — Esfera Exterior</button>
+          </div>
+        </div>
         <div id="ou-snapshot-banner" class="ou-sky-only" role="status">
           <span>📌 Céu congelado em:</span>
           <span class="snap-time" id="ou-snap-time"></span>
@@ -312,9 +325,9 @@
       <div class="ou-legend" id="ou-legend"></div>
       <p class="ou-credit ou-astral-only">Símbolos das constelações: <a href="https://www.suberic.net/~dmm/astro/constellations.html" target="_blank" rel="noopener">Denis Moskowitz</a> (suberic.net)</p>
       <details class="ou-catalog" id="ou-catalog" open>
-        <summary>Catálogo de símbolos das constelações</summary>
+        <summary id="ou-cat-title">Catálogo de símbolos das constelações</summary>
         <div class="ou-cat-grid" id="ou-cat-grid"></div>
-        <p class="ou-credit">88 constelações · símbolos caligráficos de <a href="https://www.suberic.net/~dmm/astro/constellations.html" target="_blank" rel="noopener">Denis Moskowitz</a> (suberic.net)</p>
+        <p class="ou-credit">88 constelações · símbolos caligráficos de <a href="https://www.suberic.net/~dmm/astro/constellations.html" target="_blank" rel="noopener">Denis Moskowitz</a> (suberic.net) · diagramas do projeto</p>
       </details>
       <div class="aba-assinatura" aria-hidden="true"><img src="assets/img/monograma-dourado-1x-50px.png" alt="" width="47" height="50"></div>
     </div>

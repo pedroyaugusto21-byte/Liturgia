@@ -17,7 +17,9 @@ ok('há 88 arquivos em simbolos/ e 88 em diagramas/', arqSim.length === 88 && ar
 const semArq = CAT.filter((c) => !arqSim.some((f) => path.parse(f).name === c.f)).map((c) => c.a + ':' + c.f);
 ok('cada SYMBOL_CATALOG[].f tem o arquivo simbolos/<f>.*', semArq.length === 0, semArq);
 ok('f = nome latino com "_" no lugar dos espaços', CAT.every((c) => c.f === sem(c.n).replace(/ /g, '_')), CAT.filter((c) => c.f !== sem(c.n).replace(/ /g, '_')).map((c) => c.f));
-ok('ouranos.js monta simbolos/<f>.png (extensão real dos arquivos é .png)', /simbolos\/\$\{esc\(c\.f\)\}\.png/.test(fs.readFileSync(path.join(RAIZ, 'ouranos.js'), 'utf8')) && arqSim.every((f) => f.endsWith('.png')));
+const srcOu = fs.readFileSync(path.join(RAIZ, 'ouranos.js'), 'utf8');
+/* 8.2.0: o catálogo (e a esfera) montam o nome pelo CoelumRing.arquivo (nome latino com "_"), não por c.f — em Scorpius, Capricornus e Hydra f difere do arquivo */
+ok('ouranos.js monta simbolos/<arquivo>.png e diagramas/<arquivo sem _>.png via CoelumRing.arquivo (arquivos reais são .png)', /'simbolos\/'\+encodeURIComponent\(arq\)\+'\.png'/.test(srcOu) && /'diagramas\/'\+encodeURIComponent\(arq\.replace\(\/_\/g,''\)\)\+'\.png'/.test(srcOu) && arqSim.every((f) => f.endsWith('.png')) && arqDiag.every((f) => f.endsWith('.png')));
 const semAnel = CAT.filter((c) => !arqSim.includes(sem(c.n).replace(/ /g, '_') + '.png')).map((c) => c.n);
 ok('anel (símbolos): simbolos/<n com "_">.png existe para as 88', semAnel.length === 0, semAnel);
 const semDiag = CAT.filter((c) => !arqDiag.includes(sem(c.n).replace(/ /g, '') + '.png')).map((c) => c.n);
