@@ -1,12 +1,21 @@
-/* Lembretes de Noumênia e festas (8.1.0) — avisos da Lua Nova (Noumênia), das 8 festas do ano litúrgico e das festas pessoais.
+/* Lembretes de Noumênia, festas e marcos do dia (8.1.0; marcos na 8.3.0) — avisos da Lua Nova (Noumênia), das 8 festas do ano litúrgico,
+   das festas pessoais e, 5 minutos antes, do Nascer do Sol, do Meio-Dia celeste e do Pôr do Sol.
    · Tudo neste aparelho: preferências em localStorage "calendarium.lembretes.*" (não vão para a nuvem); sem conta e sem internet.
    · A permissão de notificação só é pedida quando a pessoa toca em "Ativar lembretes".
    · Verifica ao abrir o app e quando a aba volta a ficar visível. Se houver permissão, usa notificação do sistema
      (registration.showNotification); senão, mostra um aviso dentro do app (#lembreteAviso).
    · Em navegadores que têm Periodic Background Sync (Chrome/Edge com o app instalado) a página guarda a agenda pronta no Cache Storage
      ("lembretes-agenda") e o sw.js avisa mesmo com o app fechado. Onde não houver, nada disso aparece e o app segue igual.
+   · MARCOS DO DIA (8.3.0): sem nenhuma seleção, junto com "Ativar lembretes". Os horários são os calculados pelo próprio app
+     (OuranosCalc: nascer/pôr do Sol e a equação do tempo, as mesmas fórmulas do Mapa Astral/Calendário Litúrgico) para o lugar da pessoa
+     (Ouranos.location(), a mesma fonte do Mapa Astral). O Meio-Dia celeste é o instante em que a hora solar verdadeira é 12:00 (o
+     "Ápice do dia ⛢" do Mapa Astral). Um local simulado no painel "Local e fuso do mapa" NÃO vale aqui (só o lugar real da pessoa).
+     Sem local conhecido: 06:00 / 12:00 / 18:00 aproximados, ditos como tais. Um único setTimeout agenda o próximo aviso.
+   · Na web, notificação em horário exato com o app totalmente fechado só é possível com servidor de push; sem ele, os avisos dos
+     marcos funcionam com o app aberto ou em segundo plano.
    · Não usa Notification Triggers nem o aviso de atualização, a intro ou o Diário como lugar de aviso.
-   API: window.Lembretes { agenda(hoje?), verificar(), ativar(), desativar(), prefs() }.  Script clássico. */
+   API: window.Lembretes { agenda(hoje?), verificar(), ativar(), desativar(), prefs(), marcos(civil?), proximosMarcos(), reagendar() }
+        (+ ganchos de teste _deslocar(ms), _zerar(), _timer()).  Script clássico. */
 (function () {
   'use strict';
   var P = 'calendarium.lembretes.';
@@ -26,6 +35,122 @@
   function civil(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function somaDias(c, n) { var d = new Date(Date.UTC(+c.slice(0, 4), +c.slice(5, 7) - 1, +c.slice(8, 10) + n)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
   function br(c) { return c.slice(8, 10) + '/' + c.slice(5, 7) + '/' + c.slice(0, 4); }
+
+  /* ================= MARCOS DO DIA (8.3.0) ================= */
+  var ANTES_MS = 5 * 60000;
+  var NOMES = { nascer: 'Nascer do Sol', meio: 'Meio-Dia celeste', por: 'Pôr do Sol' };
+  var ORDEM = ['nascer', 'meio', 'por'];
+  var desloc = 0, tmr = null;                              /* desloc: só para testes (_deslocar) */
+  function agora() { return Date.now() + desloc; }
+  function ms0(c, h) { return new Date(+c.slice(0, 4), +c.slice(5, 7) - 1, +c.slice(8, 10), h || 0, 0, 0).getTime(); }   /* instante local (do aparelho) de c às h horas */
+  function fmtHora(ms) {
+    try { return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: (window.CoelumTz && CoelumTz.device) || undefined }).format(new Date(ms)); }
+    catch (e) { var d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  }
+  function civilMs(ms) { var d = new Date(ms); return civil(d); }
+
+  /* Lugar da pessoa: o do aparelho (Ouranos.location(), a fonte do Mapa Astral) quando real; um lugar simulado no painel do Mapa não vale.
+     Guardado arredondado a 2 casas em calendarium.lembretes.local só enquanto os lembretes estão ativos. */
+  function localGuardado() {
+    try { var v = JSON.parse(localStorage.getItem(P + 'local') || 'null'); if (v && isFinite(v.lat) && isFinite(v.lon)) return { lat: +v.lat, lon: +v.lon }; } catch (e) { /* ignora */ }
+    return null;
+  }
+  function localAtual() {
+    var O = (typeof Ouranos !== 'undefined') ? Ouranos : null, l = null;   /* const global (não é window.Ouranos) */
+    try { l = O && O.location ? O.location() : null; } catch (e) { l = null; }
+    if (l && l.lat != null && isFinite(l.lat) && isFinite(l.lon) && !l.simulada) {
+      var r = { lat: Math.round(l.lat * 100) / 100, lon: Math.round(l.lon * 100) / 100 };
+      if (prefs().ativo) { try { localStorage.setItem(P + 'local', JSON.stringify(r)); } catch (e) { /* ignora */ } }
+      return r;
+    }
+    return localGuardado();
+  }
+  function apagarLocal() { try { localStorage.removeItem(P + 'local'); } catch (e) { /* ignora */ } }
+
+  /* Meio-Dia celeste: instante mais próximo de refMs em que a hora solar verdadeira = 12:00 (mesma conta de computeAstralRaw) */
+  function meioDiaCeleste(refMs, lon) {
+    var C = window.OuranosCalc, t = refMs;
+    if (!C || !C.centuries || !C.equationOfTime) return null;
+    for (var i = 0; i < 4; i++) {
+      var d = new Date(t), T = C.centuries(d);
+      var utcH = d.getUTCHours() + d.getUTCMinutes() / 60 + (d.getUTCSeconds() + d.getUTCMilliseconds() / 1000) / 3600;
+      var solarH = (((utcH + lon / 15 + C.equationOfTime(T) / 60) % 24) + 24) % 24;
+      t += ((((12 - solarH + 12) % 24) + 24) % 24 - 12) * 3600000;
+    }
+    return t;
+  }
+  /* Marcos do dia civil c (AAAA-MM-DD, do aparelho): [{ id, nome, ms, aprox, chave, aviso }] em ordem de horário.
+     loc = { lat, lon } ou null (sem local: 06:00/12:00/18:00 aproximados). */
+  function marcos(c, loc) {
+    c = c || civil(new Date(agora()));
+    if (loc === undefined) loc = localAtual();
+    var ini = ms0(c, 0), fim = ms0(somaDias(c, 1), 0), out = [], C = window.OuranosCalc;
+    function item(id, ms, aprox) { return { id: id, nome: NOMES[id], ms: ms, aprox: !!aprox, chave: 'marco-' + c + '-' + id, aviso: ms - ANTES_MS }; }
+    if (!loc || !C || !C.sunriseNear || !C.sunsetNear) {
+      [['nascer', 6], ['meio', 12], ['por', 18]].forEach(function (x) { out.push(item(x[0], ms0(c, x[1]), true)); });
+      return out;
+    }
+    var achados = {};
+    [-1, 0, 1].forEach(function (k) {                    /* tenta os dias vizinhos: com fuso distante do lugar o evento cai noutro dia civil */
+      var dia = somaDias(c, k);
+      var ev = { nascer: C.sunriseNear(ms0(dia, 6), loc.lat, loc.lon), por: C.sunsetNear(ms0(dia, 18), loc.lat, loc.lon), meio: { ms: meioDiaCeleste(ms0(dia, 12), loc.lon) } };
+      ORDEM.forEach(function (id) { var e = ev[id]; if (e && e.ms != null && e.ms >= ini && e.ms < fim && !achados[id]) achados[id] = e.ms; });
+    });
+    ORDEM.forEach(function (id) { if (achados[id] != null) out.push(item(id, achados[id], false)); });
+    return out.sort(function (a, b) { return a.ms - b.ms; });
+  }
+  function textoMarco(m) {
+    var h = fmtHora(m.ms), aprox = m.aprox ? ' (horário aproximado — informe seu local)' : '';
+    if (m.id === 'meio') return 'Ápice do dia (⛢): o Sol no meridiano às ' + h + '.' + aprox;
+    return (m.id === 'nascer' ? 'O Sol nasce às ' : 'O Sol se põe às ') + h + ' no seu lugar.' + aprox;
+  }
+  function eventoMarco(m) { return { chave: m.chave, tipo: 'marco', titulo: m.nome + ' em 5 minutos', corpo: textoMarco(m) }; }
+  /* Próximos marcos ainda não avisados (hoje e amanhã), com o aviso 5 min antes; os que já passaram ficam de fora */
+  function proximosMarcos() {
+    var n = agora(), hoje = civilMs(n), ja = avisados(), loc = localAtual(), lista = [];
+    [hoje, somaDias(hoje, 1)].forEach(function (c) {
+      marcos(c, loc).forEach(function (m) { if (m.ms > n && !ja[m.chave]) lista.push(m); });
+    });
+    return lista.sort(function (a, b) { return a.aviso - b.aviso; });
+  }
+  function limparTimer() { if (tmr != null) { clearTimeout(tmr); tmr = null; } }
+  /* Um único temporizador: dispara no aviso mais próximo ou na virada do dia (o que vier antes) */
+  function reagendar() {
+    limparTimer();
+    if (!prefs().ativo) return;
+    var n = agora(), prox = proximosMarcos(), meiaNoite = ms0(somaDias(civilMs(n), 1), 0) + 1000, alvo = meiaNoite;
+    if (prox.length && prox[0].aviso < alvo) alvo = prox[0].aviso;
+    var espera = Math.min(Math.max(0, alvo - n), 2147000000);
+    tmr = setTimeout(function () { tmr = null; disparar(); }, espera);
+    atualizarMarcosLinha();
+  }
+  function disparar() {
+    if (!prefs().ativo) { limparTimer(); return Promise.resolve([]); }
+    var n = agora(), ja = avisados(), hoje = civilMs(n);
+    var devidos = proximosMarcos().filter(function (m) { return m.aviso <= n; });
+    devidos.forEach(function (m) { ja[m.chave] = hoje; });   /* marca antes de avisar: nunca duplica */
+    gravarAvisados(ja);
+    var dentro = [];
+    return devidos.reduce(function (acc, m) {
+      return acc.then(function () { return notificar(eventoMarco(m)); }).then(function (feito) { if (!feito) dentro.push(eventoMarco(m)); });
+    }, Promise.resolve()).then(function () {
+      if (dentro.length) mostrarAviso(dentro);
+      reagendar();
+      return devidos;
+    });
+  }
+  function marcosLinhaTexto() {
+    var ms = marcos(civilMs(agora()), localAtual()); if (!ms.length) return '';
+    var aprox = ms.some(function (m) { return m.aprox; });
+    var partes = ms.map(function (m) { return m.nome + ' ' + fmtHora(m.ms); }).join(' · ');
+    return aprox ? 'Hoje (horários aproximados — informe seu local): ' + partes + '.'
+                 : 'Hoje: ' + partes + '. Horários do seu lugar, pelo Calendário Litúrgico e o Mapa Astral.';
+  }
+  function atualizarMarcosLinha() {
+    var e = el('lembMarcos'); if (!e) return;
+    var ativo = prefs().ativo; e.hidden = !ativo;
+    e.textContent = ativo ? marcosLinhaTexto() : '';
+  }
 
   /* Agenda: lista de { chave, tipo, data, avisar, titulo, corpo } dos próximos ~400 dias, já filtrada pelas escolhas da pessoa */
   function agenda(hoje) {
@@ -101,7 +226,8 @@
 
   function notificar(ev) {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.ready.then(function (reg) {
+    var espera = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('sem-sw')); }, 2500); });   /* sem service worker não trava */
+    return Promise.race([navigator.serviceWorker.ready, espera]).then(function (reg) {
       return reg.showNotification(ev.titulo, { body: ev.corpo, tag: ev.chave, lang: 'pt-BR', icon: 'assets/img/monograma-dourado-3x-150px.png', data: { url: './' } });
     }).then(function () { return true; }).catch(function () { return false; });
   }
@@ -152,15 +278,17 @@
     b.setAttribute('aria-pressed', p.ativo ? 'true' : 'false');
     el('lembNoumenia').checked = p.noumenia; el('lembFestas').checked = p.festas; el('lembPessoais').checked = p.pessoais;
     el('lembDia0').checked = p.antecedencia === 0; el('lembDia1').checked = p.antecedencia === 1;
+    atualizarMarcosLinha();
     return estadoTexto().then(dizer);
   }
   function ativar() {
     gravar('ativo', '1');
     var pedir = (typeof Notification !== 'undefined' && Notification.permission === 'default' && Notification.requestPermission) ? Promise.resolve(Notification.requestPermission()).catch(function () {}) : Promise.resolve();
-    return pedir.then(function () { return guardarAgenda(); }).then(atualizarPainel).then(verificar);
+    return pedir.then(function () { return guardarAgenda(); }).then(function () { localAtual(); }).then(atualizarPainel).then(verificar).then(function (r) { reagendar(); return r; });
   }
   function desativar() {
     gravar('ativo', '0');
+    limparTimer(); apagarLocal();
     return removerSync().then(guardarAgenda).then(atualizarPainel);
   }
   function montar() {
@@ -169,7 +297,7 @@
     host.innerHTML =
       '<section class="myst-lembretes" aria-labelledby="lembTit">' +
         '<h2 id="lembTit">Lembretes</h2>' +
-        '<p class="lemb-txt">Avisos da Noumênia (Lua Nova), das oito festas do ano litúrgico e das suas festas pessoais. Funcionam neste aparelho, sem conta e sem internet.</p>' +
+        '<p class="lemb-txt">Avisos da Noumênia (Lua Nova), das oito festas do ano litúrgico e das suas festas pessoais, e, 5 minutos antes, do Nascer do Sol, do Meio-Dia celeste e do Pôr do Sol. Funcionam neste aparelho, sem conta e sem internet.</p>' +
         '<fieldset class="lemb-g"><legend>Avisar sobre</legend>' +
           '<label><input type="checkbox" id="lembNoumenia"> Noumênia (começo de cada mês lunar)</label>' +
           '<label><input type="checkbox" id="lembFestas"> As oito festas do ano</label>' +
@@ -179,6 +307,8 @@
           '<label><input type="radio" name="lembQuando" id="lembDia1" value="1"> Um dia antes</label></fieldset>' +
         '<button type="button" class="lemb-btn" id="lembAtivar" aria-pressed="false">Ativar lembretes</button>' +
         '<p class="lemb-estado" id="lembEstado" role="status" aria-live="polite"></p>' +
+        '<p class="lemb-marcos" id="lembMarcos" hidden></p>' +
+        '<p class="lemb-nota" id="lembNota">Na web, o aviso em horário exato com o app totalmente fechado só é possível com um servidor de push; sem ele, os avisos dos marcos do dia funcionam com o app aberto ou em segundo plano.</p>' +
       '</section>';
     function mudou() {
       gravar('noumenia', el('lembNoumenia').checked ? '1' : '0'); gravar('festas', el('lembFestas').checked ? '1' : '0'); gravar('pessoais', el('lembPessoais').checked ? '1' : '0');
@@ -192,13 +322,23 @@
 
   function iniciar() {
     montar();
-    var quando = function () { setTimeout(function () { try { verificar(); } catch (e) { /* ignora */ } }, 1500); };
+    var quando = function () { setTimeout(function () { try { verificar().then(function () { reagendar(); }, function () { reagendar(); }); } catch (e) { /* ignora */ } }, 1500); };
     var intro = el('intro');
     if (!intro || intro.style.display === 'none') quando(); else document.addEventListener('calendarium:intro-fim', quando, { once: true });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') quando(); });
     document.addEventListener('calendarium:hemisferio-mudou', function () { if (prefs().ativo) guardarAgenda(); });
+    /* lugar real mudou (GPS) ou negado: recalcula os marcos e reagenda */
+    ['calendarium:localizacao', 'calendarium:localizacao-erro'].forEach(function (ev) { document.addEventListener(ev, function () { if (prefs().ativo) { localAtual(); reagendar(); atualizarPainel(); } }); });
+    if (prefs().ativo) reagendar();
     if (window.Festas && Festas.onChange) { try { Festas.onChange(function () { if (prefs().ativo) guardarAgenda(); }); } catch (e) { /* ignora */ } }
   }
-  window.Lembretes = { agenda: agenda, verificar: verificar, ativar: ativar, desativar: desativar, prefs: prefs };
+  window.Lembretes = {
+    agenda: agenda, verificar: verificar, ativar: ativar, desativar: desativar, prefs: prefs,
+    marcos: marcos, proximosMarcos: proximosMarcos, reagendar: reagendar,
+    /* ganchos de teste (não documentados): desloca o "agora" interno e reagenda; zera deslocamento, timer, avisados e local guardado */
+    _deslocar: function (ms) { desloc += Number(ms) || 0; reagendar(); return agora(); },
+    _zerar: function () { desloc = 0; limparTimer(); try { localStorage.removeItem(P + 'avisados'); } catch (e) { /* ignora */ } },
+    _timer: function () { return tmr != null ? 1 : 0; }
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

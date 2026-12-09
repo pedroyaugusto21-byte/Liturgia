@@ -17,3 +17,5 @@
 .lembrete-lista li { margin: 0 0 6px; line-height: 1.4; }
 .lembrete-lista b { display: block; font-weight: 600; }
 .lembrete-fechar { min-height: 44px; padding: 6px 18px; border-radius: 22px; border: 1px solid var(--cal-ouro, #c9a45c); background: transparent; color: var(--cal-texto, #e6eefb); font: 500 14px 'Inter', system-ui, sans-serif; cursor: pointer; }
+#mysteriesView .lemb-marcos { text-align: center; margin: 10px auto 0; max-width: 34rem; font-size: 14px; line-height: 1.5; color: var(--cal-ouro, #c9a45c); }
+#mysteriesView .lemb-nota { text-align: center; margin: 10px auto 0; max-width: 34rem; font-size: 12.5px; line-height: 1.5; opacity: .75; }

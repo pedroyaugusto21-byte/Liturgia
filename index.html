@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icone-lira-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icone-lira-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="application-version" content="8.2.1">
+<meta name="application-version" content="8.3.0">
 <meta name="theme-color" content="#0a0e14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -251,19 +251,24 @@
           <button class="ou-pill" data-mode="timeu"><span aria-hidden="true">◎</span> Timeu</button>
           <button class="ou-pill" data-mode="astral"><span aria-hidden="true">✦</span> Mapa Astral</button>
         </div>
-        <div class="ou-layers ou-sky-only" role="group" aria-label="Camadas da esfera (valem em todas as abas)">
-          <div class="ou-lyr-row"><span class="ou-lyr-lab">Constelações (88)</span>
-            <div class="ou-pills" id="ou-lyr-view" role="group" aria-label="Como desenhar as constelações">
-              <button type="button" class="ou-pill active" data-v="diagramas" aria-pressed="true"><span aria-hidden="true">☆</span> Diagramas</button>
-              <button type="button" class="ou-pill" data-v="simbolos" aria-pressed="false"><span aria-hidden="true">✦</span> Símbolos</button>
+        <details class="cl-box ou-espec ou-sky-only" id="ou-espec">
+          <summary>⚙ Especificidades</summary>
+          <div class="cl-body">
+          <div class="ou-layers ou-sky-only" role="group" aria-label="Camadas da esfera (valem em todas as abas)">
+            <div class="ou-lyr-row"><span class="ou-lyr-lab">Constelações (88)</span>
+              <div class="ou-pills" id="ou-lyr-view" role="group" aria-label="Como desenhar as constelações">
+                <button type="button" class="ou-pill active" data-v="diagramas" aria-pressed="true"><span aria-hidden="true">☆</span> Diagramas</button>
+                <button type="button" class="ou-pill" data-v="simbolos" aria-pressed="false"><span aria-hidden="true">✦</span> Símbolos</button>
+              </div>
+              <button type="button" class="ou-btn active" id="ou-lyr-const" aria-pressed="true">Retirar as constelações</button>
             </div>
-            <button type="button" class="ou-btn active" id="ou-lyr-const" aria-pressed="true">Retirar as constelações</button>
+            <div class="ou-lyr-row"><span class="ou-lyr-lab">Anéis</span>
+              <button type="button" class="ou-btn" id="ou-lyr-inner" aria-pressed="false">Mostrar: Anéis — Esfera Interior</button>
+              <button type="button" class="ou-btn" id="ou-lyr-outer" aria-pressed="false">Mostrar: Anéis — Esfera Exterior</button>
+            </div>
           </div>
-          <div class="ou-lyr-row"><span class="ou-lyr-lab">Anéis</span>
-            <button type="button" class="ou-btn" id="ou-lyr-inner" aria-pressed="false">Mostrar: Anéis — Esfera Interior</button>
-            <button type="button" class="ou-btn" id="ou-lyr-outer" aria-pressed="false">Mostrar: Anéis — Esfera Exterior</button>
           </div>
-        </div>
+        </details>
         <div id="ou-snapshot-banner" class="ou-sky-only" role="status">
           <span>📌 Céu congelado em:</span>
           <span class="snap-time" id="ou-snap-time"></span>

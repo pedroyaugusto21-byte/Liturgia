@@ -310,6 +310,8 @@
   #ouranosView .ou-layers { display: flex; flex-direction: column; gap: .5rem; align-items: center; padding: .6rem .5rem; border: 1px solid var(--ou-border); border-radius: 12px; background: rgba(255,255,255,.02); }
   #ouranosView .ou-lyr-row { display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; align-items: center; }
   #ouranosView .ou-lyr-lab { font-family: 'Space Grotesk', sans-serif; font-size: .6rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ou-gold); }
+  #ouranosView .ou-espec { width: 100%; }
+  #ouranosView .ou-espec .ou-layers { border: 0; background: none; padding: 0; }
   #ouranosView .ou-btn[aria-pressed="false"] { opacity: .8; }
   #ouranosView .ou-cat-grid.dg .ou-cat-sym { border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(201,168,76,.35); }
   #ouranosView .ou-cat-grid.dg .ou-cat-sym img { object-fit: contain; }
