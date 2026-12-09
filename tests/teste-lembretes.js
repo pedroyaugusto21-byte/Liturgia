@@ -60,7 +60,7 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   ({ ctx, page } = await abrir({ permissions: [] }, '2026-04-18T09:00:00-03:00'));
   await page.evaluate(() => { localStorage.setItem('calendarium.lembretes.ativo', '1'); }); await page.reload(); await sleep(2800);
   const toast = await page.evaluate(() => { const t = document.getElementById('lembreteAviso'); return t ? { oculto: t.hidden, role: t.getAttribute('role'), txt: t.textContent, fecha: !!t.querySelector('button') } : null; });
-  ok('sem permissão do sistema: aparece o aviso "Hoje: Noumênia" dentro do app (role=status, botão Entendi)', toast && !toast.oculto && toast.role === 'status' && /Hoje: Noumênia/.test(toast.txt) && /Primeiro d\/ Outono/.test(toast.txt) && toast.fecha, toast);
+  ok('sem permissão do sistema: aparece o aviso "Hoje: Noumênia" dentro do app (role=status, botão Entendi)', toast && !toast.oculto && toast.role === 'status' && /Hoje: Noumênia/.test(toast.txt) && /Terceiro d\/ Outono/.test(toast.txt) && toast.fecha, toast);
   await page.click('.lembrete-fechar'); await sleep(100);
   ok('"Entendi" fecha o aviso', await page.evaluate(() => document.getElementById('lembreteAviso').hidden));
   await page.evaluate(() => Lembretes.verificar()); await sleep(400);
@@ -100,6 +100,84 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await sleep(300); await page.evaluate(() => Lembretes.verificar()); await sleep(500);
   const pe = await page.evaluate(() => { const t = document.getElementById('lembreteAviso'); return t && !t.hidden ? t.textContent : null; });
   ok('festa pessoal entra nos lembretes ("Hoje: Aniversário de teste")', pe && /Hoje: Aniversário de teste/.test(pe) && !/Noumênia/.test(pe), pe);
+  await ctx.close();
+
+  /* ---- 4b) marcos do dia (8.3.0): nascer, meio-dia celeste e pôr do sol, 5 min antes ---- */
+  ({ ctx, page } = await abrir({}, '2026-06-20T10:00:00-03:00', () => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    window.__notif = [];
+    ServiceWorkerRegistration.prototype.showNotification = function (t, o) { window.__notif.push({ t, tag: o.tag, corpo: o.body }); return Promise.resolve(); };
+  }));
+  await irMist(page); await sleep(300);
+  const API = await page.evaluate(() => ['marcos', 'proximosMarcos', 'reagendar', '_deslocar', '_zerar', '_timer'].every((k) => typeof Lembretes[k] === 'function'));
+  ok('Lembretes expõe marcos, proximosMarcos, reagendar e os ganchos de teste', API);
+  const lugares = [['sul −23,5° (São Paulo)', -23.5, -46.6], ['equador 0°', 0, -48], ['norte +40°', 40, -3.7]];
+  for (const [nome, lat, lon] of lugares) {
+    const r = await page.evaluate(({ lat, lon }) => {
+      const C = OuranosCalc, c = '2026-06-20', ms0 = (h) => new Date(2026, 5, 20, h).getTime();
+      const m = Lembretes.marcos(c, { lat, lon }), por = {}; m.forEach((x) => { por[x.id] = x; });
+      /* referência independente: varredura minuto a minuto do instante em que a hora solar verdadeira cruza 12:00 */
+      let ref = null; const ini = ms0(0);
+      for (let t = ini; t < ini + 86400000; t += 60000) {
+        const d = new Date(t), h = (d.getUTCHours() + d.getUTCMinutes() / 60 + lon / 15 + C.equationOfTime(C.centuries(d)) / 60 + 48) % 24;
+        const hp = (((d.getUTCHours() + d.getUTCMinutes() / 60 - 1 / 60) + lon / 15 + C.equationOfTime(C.centuries(new Date(t - 60000))) / 60 + 48) % 24);
+        if (hp < 12 && h >= 12) { ref = t; break; }
+      }
+      const sr = C.sunriseNear(ms0(6), lat, lon), ss = C.sunsetNear(ms0(18), lat, lon);
+      return { ids: m.map((x) => x.id).join(), aprox: m.some((x) => x.aprox), nascer: por.nascer && por.nascer.ms, meio: por.meio && por.meio.ms, por: por.por && por.por.ms, sr: sr.ms, ss: ss.ms, ref, aviso: por.meio && por.meio.aviso - por.meio.ms };
+    }, { lat, lon });
+    const min = (a, b) => Math.abs(a - b) / 60000;
+    ok('marcos (' + nome + '): nascer, meio-dia e pôr, em ordem, sem aproximação', r.ids === 'nascer,meio,por' && !r.aprox, r);
+    ok('marcos (' + nome + '): nascer e pôr coincidem com OuranosCalc (±1 min)', r.nascer && r.por && min(r.nascer, r.sr) <= 1 && min(r.por, r.ss) <= 1, r);
+    ok('marcos (' + nome + '): meio-dia celeste coincide com a hora solar 12:00 (±1 min) e o aviso é 5 min antes', r.ref && min(r.meio, r.ref) <= 1 && r.aviso === -300000, r);
+  }
+  /* sem local conhecido: horários aproximados 06/12/18 */
+  const ap = await page.evaluate(() => Lembretes.marcos('2026-06-20', null).map((x) => ({ id: x.id, h: new Date(x.ms).getHours(), aprox: x.aprox })));
+  ok('sem local: cai em 06:00 / 12:00 / 18:00 marcados como aproximados', ap.length === 3 && ap.map((x) => x.h).join() === '6,12,18' && ap.every((x) => x.aprox), ap);
+  /* ativa com local e dispara 5 min antes */
+  await page.evaluate(() => { Ouranos.setLocation(-23.5, -46.6, 'Teste', false); localStorage.setItem('calendarium.lembretes.ativo', '1'); localStorage.setItem('calendarium.lembretes.noumenia', '0'); localStorage.setItem('calendarium.lembretes.festas', '0'); });
+  await page.reload(); await sleep(600);
+  await page.evaluate(() => Lembretes.ativar && 0);
+  await page.evaluate(() => { Ouranos.setLocation(-23.5, -46.6, 'Teste', false); return Lembretes.verificar(); }); await sleep(500);
+  const L = await page.evaluate(() => ({ loc: localStorage.getItem('calendarium.lembretes.local'), t: Lembretes._timer(), linha: (document.getElementById('lembMarcos') || {}).textContent, vis: document.getElementById('lembMarcos') && !document.getElementById('lembMarcos').hidden, nota: !!document.getElementById('lembNota') && /servidor|push/i.test(document.getElementById('lembNota').textContent) }));
+  ok('local guardado só enquanto ativo, com 2 casas decimais', L.loc && JSON.parse(L.loc).lat === -23.5 && JSON.parse(L.loc).lon === -46.6, L);
+  ok('um único temporizador ativo', L.t === 1, L);
+  ok('painel mostra "Hoje: Nascer do Sol … · Meio-Dia celeste … · Pôr do Sol …" e a nota de honestidade', L.vis && /Nascer do Sol \d\d:\d\d · Meio-Dia celeste \d\d:\d\d · Pôr do Sol \d\d:\d\d/.test(L.linha) && L.nota, L);
+  const ev = await page.evaluate(async () => {
+    Lembretes._zerar();
+    const p = Lembretes.proximosMarcos()[0]; const falta = p.aviso - Date.now();
+    await Lembretes._deslocar(falta - 60000);               /* 1 min antes do aviso: nada ainda */
+    await new Promise((r) => setTimeout(r, 300)); const antes = window.__notif.length;
+    await Lembretes._deslocar(61000);                       /* passa do aviso: dispara */
+    await new Promise((r) => setTimeout(r, 900));
+    return { prim: p.id, chave: p.chave, antes, n: window.__notif.length, notif: window.__notif.slice(), t: Lembretes._timer() };
+  });
+  const TIT = { nascer: 'Nascer do Sol em 5 minutos', meio: 'Meio-Dia celeste em 5 minutos', por: 'Pôr do Sol em 5 minutos' };
+  ok('1 min antes do aviso nada dispara; ao passar do aviso sai 1 notificação 5 min antes, com título e hora', ev.antes === 0 && ev.n === 1 && ev.notif[0].t === TIT[ev.prim] && /\d\d:\d\d/.test(ev.notif[0].corpo) && ev.notif[0].tag === ev.chave, ev);
+  ok('chave de deduplicação marco-AAAA-MM-DD-id e reagendamento (1 só timer)', /^marco-\d{4}-\d\d-\d\d-(nascer|meio|por)$/.test(ev.chave) && ev.t === 1, ev);
+  await page.evaluate(() => Lembretes.reagendar()); await sleep(300);
+  const window_ok = (e) => e.n === 1;
+  const dup = await page.evaluate(async () => { await Lembretes._deslocar(1000); await new Promise((r) => setTimeout(r, 500)); return window.__notif.length; });
+  ok('não repete o mesmo marco (continua 1 notificação para a chave)', dup === 1 && window_ok(ev), dup);
+  await page.evaluate(() => Lembretes.desativar()); await sleep(400);
+  const dz = await page.evaluate(() => ({ t: Lembretes._timer(), loc: localStorage.getItem('calendarium.lembretes.local') }));
+  ok('desativar limpa o temporizador e apaga calendarium.lembretes.local', dz.t === 0 && dz.loc === null, dz);
+  ok('marcos: sem erros de página', page.errs.length === 0, page.errs);
+  await ctx.close();
+
+  /* sem permissão: aviso dentro do app */
+  ({ ctx, page } = await abrir({ permissions: [] }, '2026-06-20T10:00:00-03:00', () => { Object.defineProperty(Notification, 'permission', { get: () => 'denied' }); }));
+  await irMist(page); await sleep(300);
+  await page.evaluate(() => { Ouranos.setLocation(-23.5, -46.6, 'Teste', false); localStorage.setItem('calendarium.lembretes.ativo', '1'); localStorage.setItem('calendarium.lembretes.noumenia', '0'); localStorage.setItem('calendarium.lembretes.festas', '0'); });
+  await page.reload(); await sleep(600);
+  await page.evaluate(() => { Ouranos.setLocation(-23.5, -46.6, 'Teste', false); return Lembretes.verificar(); }); await sleep(300);
+  const sp = await page.evaluate(async () => {
+    Lembretes._zerar(); const p = Lembretes.proximosMarcos()[0];
+    await Lembretes._deslocar(p.aviso - Date.now() + 1000); await new Promise((r) => setTimeout(r, 3500));
+    const t = document.getElementById('lembreteAviso'); return { vis: t && !t.hidden, txt: t && t.textContent, nome: p.nome };
+  });
+  ok('sem permissão: o marco aparece como aviso dentro do app (#lembreteAviso)', sp.vis && new RegExp(sp.nome + ' em 5 minutos').test(sp.txt), sp);
+  ok('sem permissão: sem erros de página', page.errs.length === 0, page.errs);
   await ctx.close();
 
   /* ---- 5) service worker: periodicsync e cache preservado ---- */

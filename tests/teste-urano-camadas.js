@@ -123,6 +123,43 @@ const IGUAL = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await aba('both'); const tb = await titulos();
   ok('6. Dupla: legenda com zodíaco, anéis, órbitas e constelações', ['Faixa do Zodíaco', 'Anéis — Esfera Interior', 'Anéis — Esfera Exterior', 'Órbitas Planetárias'].every((t) => tb.includes(t)) && tb.some((t) => /^Constelações \(/.test(t)), tb);
 
+  /* 8. Especificidades recolhíveis (8.2.2): o bloco de camadas fica dentro de <details id="ou-espec"> */
+  await aba('both');
+  const esp = () => page.evaluate(() => { const d = document.getElementById('ou-espec'); return d ? { open: d.open, vis: getComputedStyle(d).display !== 'none' && d.getBoundingClientRect().width > 0, sum: d.querySelector('summary').textContent.trim() } : null; });
+  const e0 = await esp();
+  ok('8. a aba Urano abre com "⚙ Especificidades" visível e FECHADO', !!e0 && e0.vis && !e0.open && e0.sum === '⚙ Especificidades', e0);
+  ok('8. os botões de camada estão dentro do painel (mesmos ids)', await page.evaluate(() => ['ou-lyr-const', 'ou-lyr-inner', 'ou-lyr-outer', 'ou-lyr-view'].every((i) => document.getElementById('ou-espec').contains(document.getElementById(i)))));
+  ok('8. fechado, os botões não aparecem na tela (não ocupam espaço)', await page.evaluate(() => !document.getElementById('ou-lyr-inner').checkVisibility()));
+  await page.click('#ou-espec > summary'); await sleep(200);
+  ok('8. clicar no summary ABRE o painel e os botões ficam visíveis', (await esp()).open && await page.evaluate(() => document.getElementById('ou-lyr-inner').checkVisibility()));
+  const aInner = (await estado('ou-lyr-inner')).p;
+  await page.click('#ou-lyr-inner'); await sleep(300);
+  ok('8. com o painel aberto, clicar (mouse real) no botão de camada atua', (await estado('ou-lyr-inner')).p !== aInner && (await cam()).inner === (aInner !== 'true'), [aInner, await cam()]);
+  await page.click('#ou-lyr-inner'); await sleep(300);
+  await page.click('#ou-espec > summary'); await sleep(200);
+  ok('8. clicar de novo no summary FECHA o painel', !(await esp()).open);
+  const camFech = await cam();
+  await clicar('ou-lyr-outer'); const camFech2 = await cam(); await clicar('ou-lyr-outer');
+  ok('8. com o painel fechado o estado das camadas se mantém e continua atuando', IGUAL(camFech, await cam()) && camFech2.outer !== camFech.outer, [camFech, camFech2]);
+  await aba('rings'); await aba('stars');
+  ok('8. trocar de aba com o painel fechado aplica o ponto de partida normalmente', IGUAL(await cam(), { const: true, inner: false, outer: false, view: (await cam()).view }), await cam());
+  /* teclado: Enter e Espaço no summary */
+  await page.focus('#ou-espec > summary'); await page.keyboard.press('Enter'); await sleep(200);
+  const k1 = (await esp()).open;
+  await page.keyboard.press('Enter'); await sleep(200);
+  const k2 = (await esp()).open;
+  await page.keyboard.press('Space'); await sleep(200);
+  const k3 = (await esp()).open;
+  await page.keyboard.press('Space'); await sleep(200);
+  const k4 = (await esp()).open;
+  ok('8. teclado: Enter e Espaço no summary abrem e fecham', k1 === true && k2 === false && k3 === true && k4 === false, [k1, k2, k3, k4]);
+  ok('8. o summary tem foco visível por teclado (outline)', await page.evaluate(() => { const sm = document.querySelector('#ou-espec > summary'); sm.focus(); return getComputedStyle(sm).outlineStyle !== 'none' || sm.matches(':focus-visible'); }));
+  await aba('timeu'); const et = await esp();
+  ok('8. no Timeu continua visível (como as camadas já eram)', et && et.vis, et);
+  await aba('astral'); const ea = await esp();
+  ok('8. no Mapa Astral o painel some', ea && !ea.vis, ea);
+  await aba('both'); ok('8. ao voltar a outra aba reaparece (fechado)', (await esp()).vis && !(await esp()).open, await esp());
+
   /* 7. Resetar e erros */
   await aba('stars'); await page.evaluate(() => document.querySelector('#ou-lyr-view [data-v="simbolos"]').click()); await clicar('ou-lyr-outer');
   await clicar('ou-reset-btn'); await sleep(900);
