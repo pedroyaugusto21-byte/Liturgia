@@ -113,6 +113,17 @@
     });
     return lista.sort(function (a, b) { return a.aviso - b.aviso; });
   }
+  /* Marcos de hoje e amanhã que ainda não passaram, no formato da agenda do service worker (quando = hora do aviso; ate = hora do marco) */
+  function eventosMarcos() {
+    var n = agora(), hoje = civilMs(n), loc = localAtual(), out = [];
+    [hoje, somaDias(hoje, 1)].forEach(function (c) {
+      marcos(c, loc).forEach(function (m) {
+        if (m.ms <= n) return;
+        var e = eventoMarco(m); out.push({ chave: e.chave, tipo: 'marco', titulo: e.titulo, corpo: e.corpo, quando: m.aviso, ate: m.ms });
+      });
+    });
+    return out;
+  }
   function limparTimer() { if (tmr != null) { clearTimeout(tmr); tmr = null; } }
   /* Um único temporizador: dispara no aviso mais próximo ou na virada do dia (o que vier antes) */
   function reagendar() {
@@ -123,11 +134,14 @@
     var espera = Math.min(Math.max(0, alvo - n), 2147000000);
     tmr = setTimeout(function () { tmr = null; disparar(); }, espera);
     atualizarMarcosLinha();
+    guardarAgenda();                                     /* o service worker recebe os marcos já calculados */
   }
   function disparar() {
     if (!prefs().ativo) { limparTimer(); return Promise.resolve([]); }
+    return enviadosPeloSw().then(function (sw) {        /* o service worker pode já ter avisado com o app fechado */
     var n = agora(), ja = avisados(), hoje = civilMs(n);
-    var devidos = proximosMarcos().filter(function (m) { return m.aviso <= n; });
+    var devidos = proximosMarcos().filter(function (m) { return m.aviso <= n && !sw[m.chave]; });
+    proximosMarcos().forEach(function (m) { if (sw[m.chave]) ja[m.chave] = hoje; });
     devidos.forEach(function (m) { ja[m.chave] = hoje; });   /* marca antes de avisar: nunca duplica */
     gravarAvisados(ja);
     var dentro = [];
@@ -137,6 +151,7 @@
       if (dentro.length) mostrarAviso(dentro);
       reagendar();
       return devidos;
+    });
     });
   }
   function marcosLinhaTexto() {
@@ -182,7 +197,7 @@
     if (!cacheOk()) return Promise.resolve();
     var p = prefs();
     if (!p.ativo) return caches.delete(CACHE).catch(function () {});
-    var corpo = JSON.stringify({ gerado: civil(new Date()), eventos: agenda() });
+    var corpo = JSON.stringify({ gerado: civil(new Date()), eventos: agenda().concat(eventosMarcos()) });
     return caches.open(CACHE).then(function (c) { return c.put('agenda.json', new Response(corpo, { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {});
   }
   function enviadosPeloSw() {
@@ -284,7 +299,7 @@
   function ativar() {
     gravar('ativo', '1');
     var pedir = (typeof Notification !== 'undefined' && Notification.permission === 'default' && Notification.requestPermission) ? Promise.resolve(Notification.requestPermission()).catch(function () {}) : Promise.resolve();
-    return pedir.then(function () { return guardarAgenda(); }).then(function () { localAtual(); }).then(atualizarPainel).then(verificar).then(function (r) { reagendar(); return r; });
+    return pedir.then(function () { localAtual(); return guardarAgenda(); }).then(atualizarPainel).then(verificar).then(function (r) { reagendar(); return r; });
   }
   function desativar() {
     gravar('ativo', '0');
