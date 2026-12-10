@@ -631,7 +631,17 @@ function dialSVG(horas, opts) {
   const dw = opts && typeof opts.dawn === 'number' && opts.dawn >= 0 && opts.dawn < 12 ? opts.dawn : DAWN;   /* amanhecer opcional (padrão 06:00) */
   const period = h >= dw && h < 12 ? 'Amanhecer (🜢)' : h >= 12 && h < 18 ? 'Entardecer (🜬)' : 'Noite (✧)';
   const [x, y] = polar(96, 180 + h * 15);
-  return `<svg viewBox="375 375 250 250" class="dial" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mostrador de 24 horas, ${pad(Math.floor(tot / 60))}:${pad(tot % 60)}" focusable="false">${dayCore(110, period, sfx, dw)}${sunTip(x, y, 6)}</svg>`;
+  /* opts.marcas: horas (decimais, 0–24) de cada salvamento do Diário → uma linha dourada do centro até onde o Sol estava naquela hora */
+  let marcas = '';
+  if (opts && Array.isArray(opts.marcas)) {
+    opts.marcas.forEach((m) => {
+      const hm = Number(m); if (m === null || m === '' || !isFinite(hm)) return;
+      const [mx, my] = polar(96, 180 + (((hm % 24) + 24) % 24) * 15);
+      marcas += `<line class="dial-marca" x1="${C}" y1="${C}" x2="${mx.toFixed(2)}" y2="${my.toFixed(2)}" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>`;
+    });
+    if (marcas) marcas = `<g class="dial-marcas" style="filter:drop-shadow(0 0 2px #d4af3788)">${marcas}</g>`;
+  }
+  return `<svg viewBox="375 375 250 250" class="dial" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mostrador de 24 horas, ${pad(Math.floor(tot / 60))}:${pad(tot % 60)}" focusable="false">${dayCore(110, period, sfx, dw)}${marcas}${sunTip(x, y, 6)}</svg>`;
 }
 function moonInfo(date) {
   const ms = date instanceof Date ? date.getTime() : Number(date);

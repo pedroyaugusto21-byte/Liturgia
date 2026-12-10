@@ -129,7 +129,7 @@
   /* ====================================================================
      5.2 DIÁRIO
      ==================================================================== */
-  let dataSel = '', seguirHoje = true, sujo = false, ocupado = false, tokenCarga = 0, ultimaDataExt = '';
+  let marcasDia = [], dataSel = '', seguirHoje = true, sujo = false, ocupado = false, tokenCarga = 0, ultimaDataExt = '';
 
   function montarDiario() {
     const grupos = PERIODOS.map((p) =>
@@ -232,6 +232,8 @@
     if (S) {
       try { itens = (await S.getAll('diario_log') || []).filter((l) => l && l.data === dataSel && typeof l.hora === 'string').sort((a, b) => (a.salvoEm < b.salvoEm ? -1 : a.salvoEm > b.salvoEm ? 1 : 0)); } catch (e) { itens = []; }
     }
+    marcasDia = itens.map((l) => linhaLog(l).horas).filter((h) => h !== null);   /* linhas douradas do mostrador */
+    safe(tick);
     el.teuSalvos.innerHTML = itens.length
       ? itens.map((l) => '<li><span class="teu-salvo-h">' + esc(l.hora) + '</span> <span class="teu-salvo-a">' + esc(l.acao === 'criou' || l.acao === 'atualizou' ? l.acao : '—') + '</span></li>').join('')
       : '<li class="teu-salvo-vazio">Nenhum salvamento neste dia.</li>';
@@ -332,7 +334,7 @@
         el.teuData.max = hoje;                                   /* virou o dia com a aba aberta */
         if (seguirHoje && dataSel !== hoje && !sujo) { dataSel = hoje; el.teuData.value = hoje; carregarNoForm(false); }
       }
-      el.teuDial.innerHTML = safe(() => window.LiturgyKit.dialSVG(horasDecimais(agora), { id: 'teu-dia' }), '') || '<p class="teu-vazio">Mostrador indisponível</p>';
+      el.teuDial.innerHTML = safe(() => window.LiturgyKit.dialSVG(horasDecimais(agora), { id: 'teu-dia', marcas: marcasDia }), '') || '<p class="teu-vazio">Mostrador indisponível</p>';
     });
   }
   const deveRodar = () => ativa && sub === 'diario' && !document.hidden;
@@ -379,7 +381,7 @@
     const ult = ultimoSalvamento(reg, logsDia);
     if (ult && ult.horas !== null) {
       const dial = mk('div', 'teu-dial teu-dial-rel');
-      const svg = safe(() => window.LiturgyKit.dialSVG(ult.horas, { id: 'teu-rel-' + s }), '');
+      const svg = safe(() => window.LiturgyKit.dialSVG(ult.horas, { id: 'teu-rel-' + s, marcas: logsDia.map((l) => linhaLog(l).horas).filter((h) => h !== null) }), '');
       if (svg) dial.innerHTML = svg; else dial.textContent = 'Mostrador indisponível';
       esq.appendChild(dial);
       esq.appendChild(mk('p', 'teu-det-hora', 'Anotado às ' + ult.hora));
