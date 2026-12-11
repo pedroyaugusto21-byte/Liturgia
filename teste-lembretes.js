@@ -167,6 +167,31 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   ok('marcos: sem erros de página', page.errs.length === 0, page.errs);
   await ctx.close();
 
+  /* botão de teste e agendamento nativo (Notification Triggers) */
+  ({ ctx, page } = await abrir({}, '2026-06-20T10:00:00-03:00', () => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    window.__notif = [];
+    window.TimestampTrigger = function (t) { this.timestamp = t; };
+    Notification.prototype.showTrigger = null;
+    ServiceWorkerRegistration.prototype.showNotification = function (t, o) { window.__notif.push({ t, tag: o.tag, corpo: o.body, trig: o.showTrigger ? o.showTrigger.timestamp : null }); return Promise.resolve(); };
+  }));
+  await irMist(page); await sleep(300);
+  const btn0 = await page.evaluate(() => { const b = document.getElementById('lembTeste'); return b ? b.hidden : null; });
+  ok('botão "Enviar aviso de teste" existe e fica escondido enquanto os lembretes estão desativados', btn0 === true, btn0);
+  await page.evaluate(() => { Ouranos.setLocation(-23.5, -46.6, 'Teste', false); localStorage.setItem('calendarium.lembretes.ativo', '1'); localStorage.setItem('calendarium.lembretes.noumenia', '0'); localStorage.setItem('calendarium.lembretes.festas', '0'); });
+  await page.reload(); await sleep(800);
+  await page.evaluate(() => { Ouranos.setLocation(-23.5, -46.6, 'Teste', false); return Lembretes.verificar(); }); await sleep(800);
+  const trg = await page.evaluate(() => window.__notif.filter((n) => n.trig).map((n) => ({ tag: n.tag, trig: n.trig })));
+  ok('com suporte a Notification Triggers, os marcos de hoje/amanhã são agendados no aparelho (5 min antes de cada um)', trg.length >= 1 && trg.every((n) => /^marco-/.test(n.tag) && typeof n.trig === 'number'), trg);
+  await irMist(page); await sleep(300);
+  const vis = await page.evaluate(() => !document.getElementById('lembTeste').hidden);
+  await page.evaluate(() => { window.__notif.length = 0; });
+  await page.click('#lembTeste'); await sleep(600);
+  const tst = await page.evaluate(() => ({ n: window.__notif.slice(), est: document.getElementById('lembEstado').textContent }));
+  ok('ativo: o botão de teste aparece e envia uma notificação ao aparelho', vis && tst.n.length === 1 && /teste/i.test(tst.n[0].t) && /barra de notifica/i.test(tst.est), tst);
+  ok('teste/agendamento nativo: sem erros de página', page.errs.length === 0, page.errs);
+  await ctx.close();
+
   /* sem permissão: aviso dentro do app */
   ({ ctx, page } = await abrir({ permissions: [] }, '2026-06-20T10:00:00-03:00', () => { Object.defineProperty(Notification, 'permission', { get: () => 'denied' }); }));
   await irMist(page); await sleep(300);

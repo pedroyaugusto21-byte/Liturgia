@@ -56,3 +56,11 @@ Cada vez que o Diário é salvo, o mostrador circular de 24 h (aba Teúrgica ›
 - Novo `tests/teste-diario-marcas.js` (9 verificações; incluído em `npm test`): sem salvamento sem linhas; 09:00 e 15:30 em posições exatas; as duas permanecem; douradas; persistem após recarregar; outro dia sem linhas; dialSVG sem marcas inalterado; sem erros de página.
 - Suíte: mesmas falhas antigas, nenhuma nova (etapa1 78/79, etapa2 83/90, amanhecer 59/60, imprimir 21/23). sw: `calendarium-5f23f8ccb8`.
 Alterados neste ajuste: `liturgy.js`, `teurgica.js`, `package.json`, `sw.js`, `NOTAS-8.3.0.md`; novo: `tests/teste-diario-marcas.js`.
+
+## Ajuste posterior 3 (sem mudar de versão): marcos na barra de notificações do aparelho
+- Os avisos dos marcos (5 min antes do Nascer do Sol, Meio-Dia celeste e Pôr do Sol) saem pelo service worker (`showNotification`), portanto aparecem na barra de notificações do aparelho, como os lembretes de datas.
+- Novo: agendamento nativo pelo navegador (Notification Triggers / `TimestampTrigger`) quando houver suporte: os marcos de hoje e amanhã são agendados no aparelho e saem na hora certa mesmo com o app fechado; a lista é refeita sem duplicar (mesma `tag`). Sem suporte (a maioria dos navegadores), seguem o temporizador da página e a sincronização periódica do service worker.
+- Novo botão "Enviar aviso de teste" no painel (aparece só com os lembretes ativos) para conferir se a notificação chega à barra do aparelho.
+- Nota do painel reescrita com o limite honesto: com o app totalmente fechado, sem agendamento nativo, o horário exato só é garantido com servidor de push.
+- Testes: `teste-lembretes.js` 48 → 52 (botão escondido/visível, agendamento nativo com `TimestampTrigger` simulado, envio do teste). Suíte: mesmas falhas antigas, nenhuma nova. sw `calendarium-49f0557740`.
+Alterados neste ajuste: `lembretes.js`, `lembretes.css`, `sw.js`, `tests/teste-lembretes.js`, `NOTAS-8.3.0.md`.

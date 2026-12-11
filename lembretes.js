@@ -193,11 +193,27 @@
 
   /* ---- Cache Storage (agenda para o service worker) ---- */
   function cacheOk() { return typeof caches !== 'undefined' && caches.open; }
+  /* Agendamento nativo no aparelho (Notification Triggers), quando o navegador oferece: o aviso sai na hora certa mesmo com o app fechado.
+     Sem esse recurso (a maioria dos navegadores hoje), os avisos seguem pelo temporizador da página e pelo service worker. */
+  function gatilhosOk() { return typeof Notification !== 'undefined' && typeof TimestampTrigger !== 'undefined' && 'showTrigger' in Notification.prototype && Notification.permission === 'granted' && 'serviceWorker' in navigator; }
+  function agendarNativo() {
+    if (!gatilhosOk()) return Promise.resolve(false);
+    var ativo = prefs().ativo, lista = ativo ? eventosMarcos() : [];
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.getNotifications({ includeTriggered: false }).then(function (antigas) {
+        antigas.forEach(function (n) { if (/^marco-/.test(n.tag || '')) n.close(); });     /* refaz a lista do zero: sem duplicar */
+        return Promise.all(lista.map(function (e) {
+          return reg.showNotification(e.titulo, { body: e.corpo, tag: e.chave, lang: 'pt-BR', icon: 'assets/img/monograma-dourado-3x-150px.png', data: { url: './' }, showTrigger: new TimestampTrigger(e.quando) });
+        }));
+      });
+    }).then(function () { return true; }).catch(function () { return false; });
+  }
   function guardarAgenda() {
     if (!cacheOk()) return Promise.resolve();
     var p = prefs();
     if (!p.ativo) return caches.delete(CACHE).catch(function () {});
     var corpo = JSON.stringify({ gerado: civil(new Date()), eventos: agenda().concat(eventosMarcos()) });
+    agendarNativo();
     return caches.open(CACHE).then(function (c) { return c.put('agenda.json', new Response(corpo, { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {});
   }
   function enviadosPeloSw() {
@@ -291,6 +307,7 @@
     var p = prefs();
     b.textContent = p.ativo ? 'Desativar lembretes' : 'Ativar lembretes';
     b.setAttribute('aria-pressed', p.ativo ? 'true' : 'false');
+    el('lembTeste').hidden = !p.ativo;
     el('lembNoumenia').checked = p.noumenia; el('lembFestas').checked = p.festas; el('lembPessoais').checked = p.pessoais;
     el('lembDia0').checked = p.antecedencia === 0; el('lembDia1').checked = p.antecedencia === 1;
     atualizarMarcosLinha();
@@ -321,9 +338,10 @@
           '<label><input type="radio" name="lembQuando" id="lembDia0" value="0"> No próprio dia</label>' +
           '<label><input type="radio" name="lembQuando" id="lembDia1" value="1"> Um dia antes</label></fieldset>' +
         '<button type="button" class="lemb-btn" id="lembAtivar" aria-pressed="false">Ativar lembretes</button>' +
+        '<button type="button" class="lemb-btn lemb-btn-2" id="lembTeste" hidden>Enviar aviso de teste</button>' +
         '<p class="lemb-estado" id="lembEstado" role="status" aria-live="polite"></p>' +
         '<p class="lemb-marcos" id="lembMarcos" hidden></p>' +
-        '<p class="lemb-nota" id="lembNota">Na web, o aviso em horário exato com o app totalmente fechado só é possível com um servidor de push; sem ele, os avisos dos marcos do dia funcionam com o app aberto ou em segundo plano.</p>' +
+        '<p class="lemb-nota" id="lembNota">Os avisos dos marcos aparecem na barra de notificações do aparelho. Com o app aberto ou em segundo plano saem na hora certa; com o app totalmente fechado dependem do navegador (agendamento nativo ou sincronização periódica), e a garantia de horário exato só existe com um servidor de push. Use "Enviar aviso de teste" para conferir.</p>' +
       '</section>';
     function mudou() {
       gravar('noumenia', el('lembNoumenia').checked ? '1' : '0'); gravar('festas', el('lembFestas').checked ? '1' : '0'); gravar('pessoais', el('lembPessoais').checked ? '1' : '0');
@@ -331,6 +349,12 @@
       guardarAgenda();
     }
     ['lembNoumenia', 'lembFestas', 'lembPessoais', 'lembDia0', 'lembDia1'].forEach(function (id) { el(id).addEventListener('change', mudou); });
+    el('lembTeste').addEventListener('click', function () {
+      dizer('Enviando aviso de teste…');
+      notificar({ titulo: 'Aviso de teste — Calendarium', corpo: 'É assim que o aviso dos marcos do dia aparece na barra de notificações do aparelho.', chave: 'teste-lembrete' }).then(function (ok) {
+        dizer(ok ? 'Aviso de teste enviado: veja a barra de notificações do aparelho.' : 'Não foi possível enviar: permita as notificações do Calendarium nas configurações do navegador/aparelho (e abra o app por https).');
+      });
+    });
     el('lembAtivar').addEventListener('click', function () { if (prefs().ativo) desativar(); else ativar(); });
     atualizarPainel();
   }
