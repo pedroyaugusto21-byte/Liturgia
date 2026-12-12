@@ -124,6 +124,35 @@
     });
     return out;
   }
+  /* Arquivo de calendário (.ics) com os marcos dos próximos dias: o app Calendário do aparelho dispara o alarme 5 min antes,
+     sem depender do navegador nem de o Calendarium estar aberto. */
+  function icsData(ms) { var d = new Date(ms); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z'; }
+  function icsTxt(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
+  function gerarIcs(dias) {
+    var loc = localAtual(); if (!loc) return null;
+    dias = Math.max(1, Math.min(60, dias || 30));
+    var hoje = civilMs(agora()), n = agora(), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calendarium//Marcos do dia//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Calendarium — marcos do dia'];
+    for (var i = 0; i < dias; i++) {
+      marcos(somaDias(hoje, i), loc).forEach(function (m) {
+        if (m.aprox || m.ms + 300000 <= n) return;
+        L.push('BEGIN:VEVENT', 'UID:' + m.chave + '@calendarium', 'DTSTAMP:' + icsData(n), 'DTSTART:' + icsData(m.ms), 'DTEND:' + icsData(m.ms + 300000),
+          'SUMMARY:' + icsTxt(m.nome + ' — Calendarium'), 'DESCRIPTION:' + icsTxt(textoMarco(m)),
+          'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsTxt(m.nome + ' em 5 minutos'), 'TRIGGER:-PT5M', 'END:VALARM', 'END:VEVENT');
+      });
+    }
+    L.push('END:VCALENDAR');
+    return L.join('\r\n') + '\r\n';
+  }
+  function baixarIcs() {
+    var t = gerarIcs(30);
+    if (!t) { dizer('Para gerar os alarmes, informe seu local: permita a localização ou escolha o lugar no Mapa Astral.'); return; }
+    try {
+      var url = URL.createObjectURL(new Blob([t], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a');
+      a.href = url; a.download = 'calendarium-marcos-do-dia.ics'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      dizer('Arquivo gerado para os próximos 30 dias. Abra-o no aparelho e adicione ao Calendário: os alarmes tocam 5 minutos antes de cada marco.');
+    } catch (e) { dizer('Não foi possível gerar o arquivo neste navegador.'); }
+  }
   function limparTimer() { if (tmr != null) { clearTimeout(tmr); tmr = null; } }
   /* Um único temporizador: dispara no aviso mais próximo ou na virada do dia (o que vier antes) */
   function reagendar() {
@@ -338,10 +367,11 @@
           '<label><input type="radio" name="lembQuando" id="lembDia0" value="0"> No próprio dia</label>' +
           '<label><input type="radio" name="lembQuando" id="lembDia1" value="1"> Um dia antes</label></fieldset>' +
         '<button type="button" class="lemb-btn" id="lembAtivar" aria-pressed="false">Ativar lembretes</button>' +
+        '<button type="button" class="lemb-btn lemb-btn-2" id="lembIcs">Alarmes no calendário do aparelho (30 dias)</button>' +
         '<button type="button" class="lemb-btn lemb-btn-2" id="lembTeste" hidden>Enviar aviso de teste</button>' +
         '<p class="lemb-estado" id="lembEstado" role="status" aria-live="polite"></p>' +
         '<p class="lemb-marcos" id="lembMarcos" hidden></p>' +
-        '<p class="lemb-nota" id="lembNota">Os avisos dos marcos aparecem na barra de notificações do aparelho. Com o app aberto ou em segundo plano saem na hora certa; com o app totalmente fechado dependem do navegador (agendamento nativo ou sincronização periódica), e a garantia de horário exato só existe com um servidor de push. Use "Enviar aviso de teste" para conferir.</p>' +
+        '<p class="lemb-nota" id="lembNota">Os avisos dos marcos aparecem na barra de notificações do aparelho. Com o app aberto ou em segundo plano saem na hora certa; com o app totalmente fechado dependem do navegador (agendamento nativo ou sincronização periódica), e a garantia de horário exato só existe com um servidor de push. Para alarmes que não dependem do navegador, use "Alarmes no calendário do aparelho"; para conferir as notificações, "Enviar aviso de teste".</p>' +
       '</section>';
     function mudou() {
       gravar('noumenia', el('lembNoumenia').checked ? '1' : '0'); gravar('festas', el('lembFestas').checked ? '1' : '0'); gravar('pessoais', el('lembPessoais').checked ? '1' : '0');
@@ -349,6 +379,7 @@
       guardarAgenda();
     }
     ['lembNoumenia', 'lembFestas', 'lembPessoais', 'lembDia0', 'lembDia1'].forEach(function (id) { el(id).addEventListener('change', mudou); });
+    el('lembIcs').addEventListener('click', baixarIcs);
     el('lembTeste').addEventListener('click', function () {
       dizer('Enviando aviso de teste…');
       notificar({ titulo: 'Aviso de teste — Calendarium', corpo: 'É assim que o aviso dos marcos do dia aparece na barra de notificações do aparelho.', chave: 'teste-lembrete' }).then(function (ok) {
@@ -372,7 +403,7 @@
     if (window.Festas && Festas.onChange) { try { Festas.onChange(function () { if (prefs().ativo) guardarAgenda(); }); } catch (e) { /* ignora */ } }
   }
   window.Lembretes = {
-    agenda: agenda, verificar: verificar, ativar: ativar, desativar: desativar, prefs: prefs,
+    agenda: agenda, ics: gerarIcs, verificar: verificar, ativar: ativar, desativar: desativar, prefs: prefs,
     marcos: marcos, proximosMarcos: proximosMarcos, reagendar: reagendar,
     /* ganchos de teste (não documentados): desloca o "agora" interno e reagenda; zera deslocamento, timer, avisados e local guardado */
     _deslocar: function (ms) { desloc += Number(ms) || 0; reagendar(); return agora(); },

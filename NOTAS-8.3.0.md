@@ -64,3 +64,8 @@ Alterados neste ajuste: `liturgy.js`, `teurgica.js`, `package.json`, `sw.js`, `N
 - Nota do painel reescrita com o limite honesto: com o app totalmente fechado, sem agendamento nativo, o horário exato só é garantido com servidor de push.
 - Testes: `teste-lembretes.js` 48 → 52 (botão escondido/visível, agendamento nativo com `TimestampTrigger` simulado, envio do teste). Suíte: mesmas falhas antigas, nenhuma nova. sw `calendarium-49f0557740`.
 Alterados neste ajuste: `lembretes.js`, `lembretes.css`, `sw.js`, `tests/teste-lembretes.js`, `NOTAS-8.3.0.md`.
+
+## Ajuste posterior 4 (sem mudar de versão): alarmes do sistema (.ics)
+Com o app fechado o navegador não acorda o Calendarium no minuto certo (sincronização periódica: no máximo a cada ~12 h, a critério do navegador). Alternativa que não depende dele: botão "Alarmes no calendário do aparelho (30 dias)" gera `calendarium-marcos-do-dia.ics` com Nascer do Sol, Meio-Dia celeste e Pôr do Sol dos próximos 30 dias (horários do lugar do aparelho, em UTC), cada evento com alarme `TRIGGER:-PT5M` (5 min antes). Ao abrir o arquivo, o aparelho adiciona ao Calendário e dispara os alarmes sozinho. Sem lugar conhecido não gera (nunca com horário aproximado); refazer a cada ~30 dias (ou ao mudar de cidade). `Lembretes.ics(dias)` exposto.
+Testes: `teste-lembretes.js` 52 → 58. Suíte: mesmas falhas antigas, nenhuma nova. sw `calendarium-1573c09c6e`.
+Alterados: `lembretes.js`, `sw.js`, `tests/teste-lembretes.js`, `NOTAS-8.3.0.md`.

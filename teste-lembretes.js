@@ -192,6 +192,22 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   ok('teste/agendamento nativo: sem erros de página', page.errs.length === 0, page.errs);
   await ctx.close();
 
+  /* alarmes do sistema: arquivo .ics com os marcos dos próximos dias */
+  ({ ctx, page } = await abrir({ acceptDownloads: true }, '2026-06-20T04:00:00-03:00'));
+  await irMist(page); await sleep(300);
+  const ics0 = await page.evaluate(() => Lembretes.ics(30));
+  ok('.ics: sem local conhecido não gera arquivo (evita alarmes em horário aproximado)', ics0 === null, ics0);
+  await page.evaluate(() => Ouranos.setLocation(-23.5, -46.6, 'Teste', false)); await sleep(300);
+  const ic = await page.evaluate(() => { const t = Lembretes.ics(30); const m = Lembretes.marcos('2026-06-20', { lat: -23.5, lon: -46.6 }); return { t, ms: m.map((x) => x.ms) }; });
+  const nev = (ic.t.match(/BEGIN:VEVENT/g) || []).length, al = (ic.t.match(/TRIGGER:-PT5M/g) || []).length;
+  ok('.ics: 3 marcos por dia por 30 dias, cada um com alarme de 5 min antes, CRLF e calendário válido', /^BEGIN:VCALENDAR\r\n/.test(ic.t) && /END:VCALENDAR\r\n$/.test(ic.t) && nev >= 88 && nev <= 90 && al === nev, { nev, al });
+  ok('.ics: horários em UTC batem com os marcos do dia (hoje)', ic.ms.every((ms) => ic.t.includes('DTSTART:' + new Date(ms).toISOString().slice(0, 16).replace(/[-:]/g, '') + '00Z')), ic.ms);
+  ok('.ics: títulos "Nascer do Sol / Meio-Dia celeste / Pôr do Sol — Calendarium"', /SUMMARY:Nascer do Sol — Calendarium/.test(ic.t) && /SUMMARY:Meio-Dia celeste — Calendarium/.test(ic.t) && /SUMMARY:Pôr do Sol — Calendarium/.test(ic.t));
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#lembIcs')]);
+  ok('botão de alarmes baixa calendarium-marcos-do-dia.ics', dl.suggestedFilename() === 'calendarium-marcos-do-dia.ics', dl.suggestedFilename());
+  ok('.ics: sem erros de página', page.errs.length === 0, page.errs);
+  await ctx.close();
+
   /* sem permissão: aviso dentro do app */
   ({ ctx, page } = await abrir({ permissions: [] }, '2026-06-20T10:00:00-03:00', () => { Object.defineProperty(Notification, 'permission', { get: () => 'denied' }); }));
   await irMist(page); await sleep(300);
