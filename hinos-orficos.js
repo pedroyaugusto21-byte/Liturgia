@@ -17,7 +17,7 @@ const HINOS_ORFICOS = [
   },
   {
     n: 1,
-    deus: "HÉCATE .",
+    deus: "HÉCATE",
     incenso: "",
     texto: "Viária Hécate invoco, a amável senhora Trívia,\nCeleste, Terrestre e Equórea, do peplo cor de açafrão,\nBacante dos cemitérios na dança com os abantesmas,\nPerseia, amiga dos ermos, a que se compraz com os cervos\nE os cães protege, noturna, insuperável rainha,\nA imbatível, sem peia, bramante, de tredo vulto,\nTomba-Touros, detentora das chaves de todo o cosmo,\nNupcial e nutriz, nas serras vagante, régia:\nA teu suplicante vem nos sacrossantos mistérios,\nBenévola, de ânimo sempre afável pra o Boiadeiro.",
   },
@@ -31,7 +31,7 @@ const HINOS_ORFICOS = [
     n: 3,
     deus: "NOITE",
     incenso: "Fumigação com tochas",
-    texto: "Eu cantarei a Noite, mãe dos deuses e dos homens\n[Noite de tudo origem, que Cípris também chamamos].\nOuve, deusa venturosa, de escura luz, constelada,\nQue te comprazes, serena, em solitudes sopóreas,\nÓ plácida, doce amante do transnoitar, mãe dos sonhos.\nTu que as angústias apagas e adormeces as dores,\nAmiga de todos, dadora do sono, auriga\nCrepúscula, a retornar intérmina, revolvente,\nTerrestre e célia de novo, de vultos em leda caça,\nQue lanças a luz na terra e volves à profundeza\nDo Hades – pois tudo rege rigor de Necessidade.\nOuve, propícia, a voz de quem te suplica,\nE tenebrilhante tange pra longe de nós os medos.",
+    texto: "Eu cantarei a Noite, mãe dos deuses e dos homens\nNoite de tudo origem, que Cípris também chamamos.\nOuve, deusa venturosa, de escura luz, constelada,\nQue te comprazes, serena, em solitudes sopóreas,\nÓ plácida, doce amante do transnoitar, mãe dos sonhos.\nTu que as angústias apagas e adormeces as dores,\nAmiga de todos, dadora do sono, auriga\nCrepúscula, a retornar intérmina, revolvente,\nTerrestre e célia de novo, de vultos em leda caça,\nQue lanças a luz na terra e volves à profundeza\nDo Hades – pois tudo rege rigor de Necessidade.\nOuve, propícia, a voz de quem te suplica,\nE tenebrilhante tange pra longe de nós os medos.",
   },
   {
     n: 4,
@@ -67,19 +67,19 @@ const HINOS_ORFICOS = [
     n: 9,
     deus: "LUA",
     incenso: "Incensório de plantas aromáticas",
-    texto: "Ouve-me deusa rainha, lucífera, suma Selene,\nLua dos chifres de touro, viajante no céu da noite,\nTocha noturna com séquito de astros, Lua\nCrescente e minguante, e feminina, e viril,\nRadiosa, equestre, frutífera Mãe do Tempo,\nÓ melancólica Mene, brilhante, noctiluca,\nOnividente, vigil, com belos astros florindo,\nAmante da Paz e da plácida, grata sombra,\nDe graças dispensadora, rútila, ornato da noite,\nBem vestida rainha dos astros, ó consumadora, sábia\nDonzela! Vem constelada, beata, com luz trilume\nRadiante acudir aos mistas que te suplicam, Senhora.",
+    texto: "Ouve-me deusa rainha, lucífera, diva Luna,\nMene dos chifres de touro, viajante no céu da noite,\nTocheira noturna com séquito de astros, Lua\nCrescente e minguante, e feminina, e viril,\nRadiosa, equestre, frutífera Mãe do Tempo,\nÓ melancólica Mene, brilhante, noctiluca,\nOnividente, vigil, com belos astros florindo,\nAmante da Paz e da plácida, grata sombra,\nDe graças dispensadora, rútila, ornato da noite,\nBem vestida rainha dos astros, ó consumadora, sábia Donzela!\n Vem constelada, beata, com luz trilume\nRadiante acudir aos mistas que te suplicam, Senhora.",
   },
   {
     n: 10,
     deus: "NATUREZA",
     incenso: "Incensório de plantas aromáticas,",
-    texto: "Nativa matriz de tudo, ó deusa mãe engenhosa,\nAugusta, sênior, célia, multifabril, soberana,\nSideral, tudo dominas e vês, Governante do mundo,\nOnipotente, suprema, ó tu para sempre honrada,\nPrimígena, imarcescível, gloriosa, de antiga fama,\nNoturna, multiestrelada, lucífera, incontrastável,\nQue os passos imprimes em silenciosa dança,\nÓ Criadora dos Deuses, sem fim e finalizadora,\nComum a todos, mas incomum e única,\nSem Pai, de ti mesma Pai, Virtude, risonha, máxima,\nFlórea, Trama, Aliança, multicomplexa, experta,\nGuia regente, vivífica, Moça de todos nutriz,\nJustiça que a si se basta, ó Suasora entre as Graças,\nEtérea, e terrestre, e marítima soberana,\nAmarga aos protervos e doce aos obedientes,\nPróvida, sábia monarca, Imperatriz do Mundo,\nMatura dora opina que o já maduro dissolves,\nPai, Mãe e Nutriz de todos, ó soberana dos divos,\nSazonária, delivradora, multigerminal, beata,\nArtista de todas as técnicas, plurifabril, ó régia\nDiva dinâmica, exímia de mil recursos, perita,\nMatriz do curso perene em vertiginoso vórtice\nTodafloante, cíclica, de multimutantes formas,\nDe trono excelso, ó executora única\nAcima dos soberanos tonitruando potente,\nÓ Domadora de tudo, flamante, fatal, intrépida,\nVida perene, ser de imortal Providência,\nTudo tu és, soberana: pois tudo crias tu mesma:\nRogo-te, deusa, que em teus oportunos tempos\nNos tragas paz e saúde, e generosa fartura.",
+    texto: "Nativa matriz de tudo, ó deusa mãe engenhosa,\nAugusta, sênior, célia, multifabril, soberana,\nSideral, tudo dominas e vês, Governante do mundo,\nOnipotente, suprema, ó tu para sempre honrada,\nPrimígena, imarcescível, gloriosa, de antiga fama,\nNoturna, multiestrelada, lucífera, incontrastável,\nQue os passos imprimes em silenciosa dança,\nÓ Criadora dos Deuses, sem fim e finalizadora,\nComum a todos, mas incomum e única,\nSem Pai, de ti mesma Pai, Virtude, risonha, máxima,\nFlórea, Trama, Aliança, multicomplexa, experta,\nGuia regente, vivífica, Moça de todos nutriz,\nJustiça que a si se basta, ó Suasora entre as Graças,\nEtérea, e terrestre, e marítima soberana,\nAmarga aos protervos e doce aos obedientes,\nPróvida, sábia monarca, Imperatriz do Mundo,\nMaturadora opima que o já maduro dissolves,\nPai, Mãe e Nutriz de todos, ó soberana dos divos,\nSazonária, delivradora, multigerminal, beata,\nArtista de todas as técnicas, plurifabril, ó régia\nDiva dinâmica, exímia de mil recursos, perita,\nMatriz do curso perene em vertiginoso vórtice\nTodafluente, cíclica, de multimutantes formas,\nDe trono excelso, ó executora única\nAcima dos soberanos tonitruando potente,\nÓ Domadora de tudo, flamante, fatal, intrépida,\nVida perene, ser de imortal Providência,\nTudo tu és, soberana: pois tudo crias tu mesma:\nRogo-te, deusa, que em teus oportunos tempos\nNos tragas paz e saúde, e generosa fartura.",
   },
   {
     n: 11,
     deus: "PÃ",
     incenso: "Incenso com várias essências",
-    texto: "Invoco o possante Pã, campestre, do mundo o conjunto,\nE Céu e Mar também, e Terra, universa rainha,\nE Fogo imortal – pois partes são estas de Pã.\nDitoso vem, dançador, com as horas circúmvago, Rei\nCaprino, bacante, possesso, tu que nos antros habitas,\nFazendo num canto festivo pulsar a harmonia do mundo;\nÓ dos fantasmas autor, dos humanos terrores horrendo,\nQue te comprazes nas fontes com os rebanhos de bois e de cabras,\nCaçador de mira infalível, dançante com as ninfas, com Eco;\nÓ Pai de tudo, onigênere, insigne deus que reges\nO mundo, que dás o incremento, lucífero, frátil Pã,\nDeus espúrio, irascível, cornígero, Zeus verdadeiro!\nEm ti, na verdade, repousa da terra o sólio infinito,\nE assentam do mar incansável as fecundíssimas vagas,\nE Oceano ao redor da terra as águas circunfluindo,\nE o almo domínio dos ares, alento dos seres vivos,\nE a sobrepairar no ápice o olho do fogo fugaz.\nPois estas partes divinas congregam-se às ordens tuas.\nA natureza das coisas, tu mudas com teus arbítrios:\nA estirpe humana apascentas no orbe imenso da Terra.\nDitoso, inspirado bacante, vem para as oferendas\nSagradas, um termo feliz à vida faz que suceda,\nTange o pânico terror para os confins da Terra.",
+    texto: "Invoco o possante Pã, campestre, do mundo o conjunto,\nE Céu e Mar também, e Terra, universa rainha,\nE Fogo imortal – pois partes são estas de Pã.\nDitoso vem, dançador, com as horas circúmvago, Rei\nCaprino, bacante, possesso, tu que nos antros habitas,\nFazendo num canto festivo pulsar a harmonia do mundo;\nÓ dos fantasmas autor, dos humanos terrores horrendo,\nQue te comprazes nas fontes com os rebanhos de bois e de cabras,\nCaçador de mira infalível, dançante com as ninfas, com Eco;\nÓ Pai de tudo, onigênere, insigne deus que reges\nO mundo, que dás o incremento, lucífero, frutil Pã,\nDeus espúrio, irascível, cornígero, Zeus verdadeiro!\nEm ti, na verdade, repousa da terra o sólio infinito,\nE assentam do mar incansável as fecundíssimas vagas,\nE Oceano ao redor da terra as águas circunfluindo,\nE o almo domínio dos ares, alento dos seres vivos,\nE a sobrepairar no ápice o olho do fogo fugaz.\nPois estas partes divinas congregam-se às ordens tuas.\nA natureza das coisas, tu mudas com teus arbítrios:\nA estirpe humana apascentas no orbe imenso da Terra.\nDitoso, inspirado bacante, vem para as oferendas\nSagradas, um termo feliz à vida faz que suceda,\nTange o pânico terror para os confins da Terra.",
   },
   {
     n: 12,
@@ -103,7 +103,7 @@ const HINOS_ORFICOS = [
     n: 15,
     deus: "ZEUS",
     incenso: "Incensório com resina de estoraque",
-    texto: "Ó Zeus muito venerado, perene, esta prece a ti\nEm testemunho votamos de adoração salutar.\nÓ Rei, de tua cabeça raiou o divino todo:\nA Terra, Deusa Madre, e os Cumes que dão reboo,\nE o Mar, e todas as coisas que o Céu encerra no seio.\nÓ Crônio Zeus cetrado, deus Arrojado, brusco,\nOnigênere pai, nutrício, Princípio e Fim de tudo,\nTreme-terra, fecundo e puro, universal soberano,\nFulgente, fulmíneo, tonante, fonte de vida e de viço,\nOuve-me, Pluriforme! Dá-nos saúde perfeita,\nDivina paz e fortuna irreprochável com ela.\nÓ gerador de ti mesmo, dos deuses beatos Pai,\nPelas gratas libações, dá-nos sossego da mente,\nExistência venturosa e soberana saúde,\nRegime de Paz ilustre, alento das criaturas,\nNuma vida florescente de pensamentos sadios.",
+    texto: "Ó Zeus muito venerado, e incorruptível\nA ti damos testemunho e em adoração salutar, um voto.\nÓ Rei, de tua cabeça raiou o divino todo:\nA Terra, Deusa Madre, e os Cumes que dão reboo,\nE o Mar, e todas as coisas que o Céu encerra no seio.\nÓ Crônio Zeus cetrado, deus Arrojado, brusco,\nÓ Pai de Todos, nutrício, Princípio de tudo e de tudo Fim,\nTreme-terra, fecundo e puro, universal soberano,\nFulgente, fulmíneo, tonante, fonte de vida e de vigor,\nOuve-me, Pluriforme! Dá-nos saúde perfeita,\nDivina paz e fortuna irreprochável com ela.\n\nÓ gerador de ti mesmo, dos deuses beatos Pai,\nPelas gratas libações, dá-nos sossego da mente,\nExistência venturosa e soberana saúde,\nRegime de Paz ilustre, alento das criaturas,\nNuma vida florescente de pensamentos sadios.",
   },
   {
     n: 16,
@@ -169,7 +169,7 @@ const HINOS_ORFICOS = [
     n: 26,
     deus: "TERRA",
     incenso: "Incensório com todas as sementes, menos de favas e de plantas aromáticas.",
-    texto: "Terra, ó divina Mãe dos deuses e dos humanos,\nDispensadora, Nutriz e Estruidora de tudo,\nFrutífera, vicejante, com as Horas belas brutando,\nSede do cosmo perene, Moça multivariada\nQue em partos dilacerantes delivras diversos frutos,\nEterna, anfractuosa, multiverenda, propícia,\nNume que exultas com as flóreas ervas olentes,\nLeda com as chuvas, que a esfera envolve dos astros,\nDe rico lavor, girantes por força da Natureza,\nÓ deusa beata, benevolamente os frutos\nFaz que risonhos vicejem nas estações de fortuna.",
+    texto: "Terra, ó divina Mãe dos deuses e dos humanos,\nDispensadora, Nutriz e Estruidora de tudo,\nFrutífera, vicejante, com as Horas belas brotando,\nSede do cosmo perene, Moça multivariada\nQue em partos dilacerantes delivras diversos frutos,\nEterna, anfractuosa, multiverenda, propícia,\nNume que exultas com as flóreas ervas olentes,\nLeda com as chuvas, que a esfera envolve dos astros,\nDe rico lavor, girantes por força da Natureza,\nÓ deusa beata, benevolamente os frutos\nFaz que risonhos vicejem nas estações de fortuna.",
   },
   {
     n: 27,
@@ -181,13 +181,13 @@ const HINOS_ORFICOS = [
     n: 28,
     deus: "HERMES",
     incenso: "Incensário de olíbano",
-    texto: "Hermes, ó núncio de Zeus, escuta, filho de Maia,\nCoração que supera tudo, atleta, senhor dos homens,\nGana, Argifonte daimoso, rico de muitos conselhos,\nAlípede, amigo dos homens — a quem revelas o verbo —\nE de certames e logros, ó alentador, anguífero,\nUniversal hermeneuta, que dás alívios e lucros,\nÓ tu que nas mãos carregas a arma impecável da paz,\nCorício, ledo, expedito, rico de verbo versátil,\nAuxiliador nas lidas, nas necessidades socorro\nDotado de arma tremenda — a língua, que os homens temem —\nOuve-me e dá-me, propício, um fim de vida ilustrado\nPor belas palavras e obras, pleno de gratas lembranças.",
+    texto: "Hermes, ó núncio de Zeus, escuta, filho de Maia,\nCoração que supera tudo, atleta, senhor dos homens,\nGuia, Argifonte daimoso, rico de muitos conselhos,\nAlípede, amigo dos homens — a quem revelas o verbo —\nE de certames e logros, ó alentador, anguífero,\nUniversal hermeneuta, que dás alívios e lucros,\nÓ tu que nas mãos carregas a arma impecável da paz,\nCorício, ledo, expedito, rico de verbo versátil,\nAuxiliador nas lidas, nas necessidades socorro\nDotado de arma tremenda — a língua, que os homens temem —\nOuve-me e dá-me, propício, um fim de vida ilustrado\nPor belas palavras e obras, pleno de gratas lembranças.",
   },
   {
     n: 29,
     deus: "PERSÉFONE",
     incenso: "",
-    texto: "Perséfone, ó filha do magno Zeus, vem leda,\nUnigena deusa e dá-nos os sacramentos beatos.\nHonrada esposa de Pluto, santa, dadora de vida,\nTu que no seio da terra as portas do Hades dominas,\nPulcrícoma Praxidice, puro broto de Deó,\nRainha do Mundo Inferno e das Eumênides madre,\nÓ tu por Zeus concebida em indizíveis enlaces,\nMãe do bramante e multiforme Eubuleu,\nÓ dançarina com as Horas, lucífera graciosa,\nVerenda, que tudo reges, ó Moça germinadora,\nCornígera, lucibela, único anseio dos mortos,\nPrimaveril, que te alegras com o sopro ameno das brisas.\nQue o santo corpo revelas nos viridescentes brotos.\nTu que foste arrebatada em nupcial outono,\nQue és vida e morte dos sofredores mortais,\nPersephóne, que todos fazes tudo persistir e fenecer.\nOuve-me, deusa ditosa, os frutos da terra emite.\nDá-me florescer em paz, com boa saúde, e vida\nBela, té que no termo de uma velhice fausta\nAo reino me vá que é teu e do potente Plutão.",
+    texto: "Perséfone, ó filha do magno Zeus, vem leda,\nUnigena deusa e dá-nos os sacramentos beatos.\nHonrada esposa de Pluto, santa, dadora de vida,\nTu que no seio da terra as portas do Hades dominas,\nPulcrícoma Praxidice, puro broto de Deó,\nRainha do Mundo Inferno e das Eumênides madre,\nÓ tu por Zeus concebida em indizíveis enlaces,\nMãe do bramante e multiforme Eubuleu,\nÓ dançarina com as Horas, lucífera graciosa,\nVerenda, que tudo reges, ó Moça germinadora,\nCornígera, lucibela, único anseio dos mortos,\nPrimaveril, que te alegras com o sopro ameno das brisas.\nQue o santo corpo revelas nos viridescentes brotos.\nTu que foste arrebatada em nupcial outono,\nQue és vida e morte dos sofredores mortais,\nPersephóne, que a tudo fazes persistir e fenecer.\nOuve-me, deusa ditosa, os frutos da terra emite.\nDá-me florescer em paz, com boa saúde, e vida\nBela, té que no termo de uma velhice fausta\nAo reino me vá que é teu e do potente Plutão.",
   },
   {
     n: 30,
@@ -217,7 +217,7 @@ const HINOS_ORFICOS = [
     n: 34,
     deus: "APOLO",
     incenso: "Incensório com grãos turíferos.",
-    texto: "Vem, Febo, feliz Peã, Licores, matador de Títio.,\nMenfita, daimoso, santo, saudado com o grito hierático,\nPítio, senhor de áurea lira, Titã, seminal e agrário,\nGrínio, Délfico, Esminteu, Matador de Píton, profeta\nArgênteo, dador de luz, amável, Mancebo ilustre,\nFere-Longe, Sagitário, ó Musageta e Corega,\nBrânquias, sacro, Didimeu, Loxias, que longe alcanças,\nDélio dos olhos de luz, que tudo vês, soberano,\nAurícomo, a revelar puros preceitos e oragos,\nOuve benévolo a prece que faço em nome dos povos,\nTu que tudo vês do alto, no éter ilimitado,\nE sobre a Terra ditosa, assim como no profundo\nDa Noite na escuridão por estrelas ocelada,\nEm que enxergas as raizes e os lindes do mundo inteiro,\nComo princípio que és e fim de todas as coisas.\nMúsico todo-virente, com a múltissonora cítara\nFazes do mundo a harmonia, quer toque nos tons mais graves\nQuer nos agudos, ou mistos ambos no dório;\nAssim fazer variar o céu e as espécies vivas,\nTemperas com harmonia a sorte comum dos homens,\nJuntas inverno a verão, em partes que se equilibram.\nNos tons agudos o inverno, nos graves tons o verão,\nE amável a primavera nos toca no dório modo\nOs humanos te atribuem o cognome de Pan\nO régio nume bicorne, deus dos ventos sibilantes\nPorquanto os selos deténs das várias formas do cosmo\nA voz escuta, ditoso, do mista – e acorre a salvá-lo.",
+    texto: "Vem, Febo, feliz Peã, Licoreu, matador de Títio.,\nMenfita, daimoso, santo, saudado com o grito hierático,\nPítio, senhor de áurea lira, Titã, seminal e agrário,\nGrínio, Délfico, Esminteu, Matador de Píton, profeta\nArgênteo, dador de luz, amável, Mancebo ilustre,\nFere-Longe, Sagitário, ó Musageta e Corega,\nBrânquias, sacro, Didimeu, Loxias, que longe alcanças,\nDélio dos olhos de luz, que tudo vês, soberano,\nAurícomo, a revelar puros preceitos e oragos,\nOuve benévolo a prece que faço em nome dos povos,\nTu que tudo vês do alto, no éter ilimitado,\nE sobre a Terra ditosa, assim como no profundo\nDa Noite na escuridão por estrelas ocelada,\nEm que enxergas as raizes e os lindes do mundo inteiro,\nComo princípio que és e fim de todas as coisas.\nMúsico todo-virente, com a múltissonora cítara\nFazes do mundo a harmonia, quer toque nos tons mais graves\nQuer nos agudos, ou mistos ambos no dório;\nAssim fazer variar o céu e as espécies vivas,\nTemperas com harmonia a sorte comum dos homens,\nJuntas inverno a verão, em partes que se equilibram.\nNos tons agudos o inverno, nos graves tons o verão,\nE amável a primavera nos toca no dório modo\nOs humanos te atribuem o cognome de Pan\nO régio nume bicorne, deus dos ventos sibilantes\nPorquanto os selos deténs das várias formas do cosmo\nA voz escuta, ditoso, do mista – e acorre a salvá-lo.",
   },
   {
     n: 35,
@@ -233,9 +233,9 @@ const HINOS_ORFICOS = [
   },
   {
     n: 37,
-    deus: "TITANS",
+    deus: "TITÃS",
     incenso: "Incensário de olíbano",
-    texto: "Titans, esplêndidos filhos da Terra e do Céu, ó Pais\nDe nossos ancestres, que sob a Terra habitais\nTartáreas sedes e profundezas ctônias,\nFonte e princípio dos atribulados homens\nE dos viventes dos mares, dos ares, de sobre o solo,\n– Pois todos de vós procedem, quantos no mundo se geram –\nA ira rude, eu vos rogo, retende longe lançada,\nSe um dos ancestres ctônios se aproximou das moradas.",
+    texto: "Titãs, esplêndidos filhos da Terra e do Céu, ó Pais\nDe nossos ancestrais, que sob a Terra habitais\nTartáreas sedes e profundezas ctônias,\nFonte e princípio dos atribulados homens\nE dos viventes dos mares, dos ares, de sobre o solo,\n– Pois todos de vós procedem, quantos no mundo se geram –\nA ira rude, eu vos rogo, retende longe lançada,\nSe um dos ancestres ctônios se aproximou das moradas.",
   },
   {
     n: 38,
@@ -330,8 +330,8 @@ const HINOS_ORFICOS = [
   {
     n: 53,
     deus: "ANFIETES",
-    incenso: "Incensório com todos os aromas, exceto olíbano,",
-    texto: "e com libação de leite\nInvoco Baco Anfietes; chamo Dioniso ctônio\nCom jovens Ninfas de belas tranças desperto,\nQue adormecendo nos paços de Perséfone santos\nNo sono guarda o biênio, tempo sagrado de Baco.\nQuando se lhe desperta a festa da trietérides,\nCom as amas bela-cintura hineia, evoé clamante,\nE coros suscita assim, na revolução das Horas.\nCornudo, frútil, viçoso, Baco facundo e fecundo,\nVem com teu rosto brilhante aos ritos onidivinos\nFazendo os frutos brotarem dos ritos iniciáticos.",
+    incenso: "Incensório com todos os aromas, exceto olíbano,e com libação de leite",
+    texto: "Invoco Baco Anfietes; chamo Dioniso ctônio\nCom jovens Ninfas de belas tranças desperto,\nQue adormecendo nos paços de Perséfone santos\nNo sono guarda o biênio, tempo sagrado de Baco.\nQuando se lhe desperta a festa da trietérides,\nCom as amas bela-cintura hineia, evoé clamante,\nE coros suscita assim, na revolução das Horas.\nCornudo, frútil, viçoso, Baco facundo e fecundo,\nVem com teu rosto brilhante aos ritos onidivinos\nFazendo os frutos brotarem dos ritos iniciáticos.",
   },
   {
     n: 54,
