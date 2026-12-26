@@ -628,7 +628,14 @@ function dialSVG(horas, opts) {
   const tot = Math.floor(h * 60 + 1e-6) % 1440;
   const raw = opts && opts.id != null ? String(opts.id).replace(/[^\w-]/g, '_') : '';
   const sfx = '-' + (raw || 'dial' + (++dialSeq));            /* IDs únicos: nunca colidem com os do relógio principal */
-  const dw = opts && typeof opts.dawn === 'number' && opts.dawn >= 0 && opts.dawn < 12 ? opts.dawn : DAWN;   /* amanhecer opcional (padrão 06:00) */
+  let dw = opts && typeof opts.dawn === 'number' && opts.dawn >= 0 && opts.dawn < 12 ? opts.dawn : DAWN;   /* amanhecer opcional (padrão 06:00) */
+  /* opts.luzDe (ms de qualquer instante do dia civil): mostrador no modo "luz", igual ao do centro do Calendário Litúrgico e do Mapa Astral —
+     amanhecer e pôr do Sol reais do lugar e da estação (sem local conhecido, valem 06:00 e 18:00) */
+  let luz = null;
+  if (opts && opts.luzDe != null && isFinite(Number(opts.luzDe))) {
+    const ms = Number(opts.luzDe), r = amanhecerDoDia(Math.floor((ms - new Date(ms).getTimezoneOffset() * 60000) / DAY_MS));
+    dw = r.h; luz = { setH: r.setH, polar: r.polar };
+  }
   const period = h >= dw && h < 12 ? 'Amanhecer (🜢)' : h >= 12 && h < 18 ? 'Entardecer (🜬)' : 'Noite (✧)';
   const [x, y] = polar(96, 180 + h * 15);
   /* opts.marcas: horas (decimais, 0–24) de cada salvamento do Diário → uma linha dourada do centro até onde o Sol estava naquela hora */
@@ -641,7 +648,7 @@ function dialSVG(horas, opts) {
     });
     if (marcas) marcas = `<g class="dial-marcas" style="filter:drop-shadow(0 0 2px #d4af3788)">${marcas}</g>`;
   }
-  return `<svg viewBox="375 375 250 250" class="dial" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mostrador de 24 horas, ${pad(Math.floor(tot / 60))}:${pad(tot % 60)}" focusable="false">${dayCore(110, period, sfx, dw)}${marcas}${sunTip(x, y, 6)}</svg>`;
+  return `<svg viewBox="375 375 250 250" class="dial" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mostrador de 24 horas, ${pad(Math.floor(tot / 60))}:${pad(tot % 60)}" focusable="false">${luz ? dayCore(110, period, sfx, dw, luz, 'luz') : dayCore(110, period, sfx, dw)}${marcas}${sunTip(x, y, 6)}</svg>`;
 }
 function moonInfo(date) {
   const ms = date instanceof Date ? date.getTime() : Number(date);

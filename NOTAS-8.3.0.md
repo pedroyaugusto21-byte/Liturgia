@@ -69,3 +69,13 @@ Alterados neste ajuste: `lembretes.js`, `lembretes.css`, `sw.js`, `tests/teste-l
 Com o app fechado o navegador não acorda o Calendarium no minuto certo (sincronização periódica: no máximo a cada ~12 h, a critério do navegador). Alternativa que não depende dele: botão "Alarmes no calendário do aparelho (30 dias)" gera `calendarium-marcos-do-dia.ics` com Nascer do Sol, Meio-Dia celeste e Pôr do Sol dos próximos 30 dias (horários do lugar do aparelho, em UTC), cada evento com alarme `TRIGGER:-PT5M` (5 min antes). Ao abrir o arquivo, o aparelho adiciona ao Calendário e dispara os alarmes sozinho. Sem lugar conhecido não gera (nunca com horário aproximado); refazer a cada ~30 dias (ou ao mudar de cidade). `Lembretes.ics(dias)` exposto.
 Testes: `teste-lembretes.js` 52 → 58. Suíte: mesmas falhas antigas, nenhuma nova. sw `calendarium-1573c09c6e`.
 Alterados: `lembretes.js`, `sw.js`, `tests/teste-lembretes.js`, `NOTAS-8.3.0.md`.
+
+## Ajuste posterior 5 (sem mudar de versão): mostrador do Diário adequado ao lugar e à estação
+O mostrador de 24 h do Diário agora usa o mesmo modo "luz" do centro do Calendário Litúrgico e do Mapa Astral: o disco claro vai do amanhecer ao pôr do Sol reais do lugar e do dia (com marcas douradas nas duas bordas); o resto é noite. Sem local conhecido, valem 06:00 e 18:00. As linhas douradas dos salvamentos e o ponteiro-sol continuam.
+- `liturgy.js`: `dialSVG(horas, { luzDe: ms })` calcula amanhecer/pôr do Sol com o mesmo cálculo do relógio central (`amanhecerDoDia`); sem `luzDe`, o mostrador legado fica idêntico ao anterior (outros usos não mudam).
+- `teurgica.js`: o mostrador ao vivo usa o dia selecionado; o detalhe do relatório usa o dia de cada registro.
+- Teste: `tests/teste-diario-marcas.js` 9 → 13 (sem local 06/18; inverno 20/06 a −23,5°: amanhecer ≈06:40–07:00 e pôr ≈17:20–17:45; verão 20/12: ≈05:00–05:30 e ≈18:45–19:10, dia mais longo; linhas douradas preservadas).
+- Ajuste de teste (categoria a, checagem atualizada, não enfraquecida): em `teste-etapa2.js`, duas verificações esperavam os gradientes antigos `dawn-teu-dia`/`dusk-teu-dia` e a remoção de `linearGradient`; agora esperam `luz-teu-dia` (radial) e removem os dois tipos.
+- Suíte: mesmas falhas antigas, nenhuma nova (etapa1 78/79, etapa2 83/90, amanhecer 59/60, imprimir 21/23). sw `calendarium-f2c773aa22`.
+- Base: o zip enviado pelo autor (inclui as edições dele em `hinos-orficos.js`, preservadas).
+Alterados: `liturgy.js`, `teurgica.js`, `sw.js`, `teste-etapa2.js`, `tests/teste-diario-marcas.js` (novo no zip dele), `tests/teste-lembretes.js` (versão atualizada, 58 verificações), `NOTAS-8.3.0.md`.

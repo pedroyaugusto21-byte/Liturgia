@@ -119,14 +119,14 @@ function variante(nome, editar) {
     const pt = await page.evaluate(() => {
       const norm = (s) => { const t = document.createElement('div'); t.innerHTML = s; return t.firstElementChild.lastElementChild.outerHTML; };
       const ponta = document.getElementById('teuDial').querySelector('svg').lastElementChild.outerHTML;
-      return { igual: ponta === norm(LiturgyKit.dialSVG(14.5, { id: 'x' })), difere: ponta !== norm(LiturgyKit.dialSVG(2, { id: 'x' })), ids: [...document.getElementById('teuDial').querySelectorAll('linearGradient')].map((g) => g.id).join(',') };
+      return { igual: ponta === norm(LiturgyKit.dialSVG(14.5, { id: 'x' })), difere: ponta !== norm(LiturgyKit.dialSVG(2, { id: 'x' })), ids: [...document.getElementById('teuDial').querySelectorAll('linearGradient, radialGradient')].map((g) => g.id).join(',') };
     });
     ok('ponteiro-sol no perímetro na posição de 14,5 h (e não de outra hora)', pt.igual && pt.difere, pt);
-    ok('gradientes do mostrador com sufixo de ID (dawn-teu-dia / dusk-teu-dia)', pt.ids === 'dawn-teu-dia,dusk-teu-dia', pt);
+    ok('gradiente do mostrador (modo luz, como o centro do Calendário Litúrgico) com sufixo de ID (luz-teu-dia)', pt.ids === 'luz-teu-dia', pt);
     /* cor do mostrador com a Liturgia oculta: remover os gradientes muda os pixels */
     const clip = await page.evaluate(() => { const r = document.getElementById('teuDial').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
     const A = await sharp(await page.screenshot({ clip })).raw().toBuffer({ resolveWithObject: true });
-    await page.evaluate(() => document.getElementById('teuDial').querySelectorAll('linearGradient').forEach((g) => g.remove()));
+    await page.evaluate(() => document.getElementById('teuDial').querySelectorAll('linearGradient, radialGradient').forEach((g) => g.remove()));
     const B = await sharp(await page.screenshot({ clip })).raw().toBuffer({ resolveWithObject: true });
     let dif = 0; for (let i = 0; i < A.data.length; i += A.info.channels) if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 40) dif++;
     ok('mostrador renderiza o gradiente das fases do dia mesmo com a Liturgia oculta (display:none)', dif > 500 && await page.evaluate(() => getComputedStyle(document.getElementById('liturgyView')).display === 'none'), dif);
