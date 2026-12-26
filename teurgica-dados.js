@@ -28,6 +28,16 @@ window.TeurgicaBase = (function () {
 
   /* ---------------- datas (sempre CIVIS e LOCAIS) ---------------- */
   const dataLocal = (d) => { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  /* Dia do Diário = dia litúrgico: começa no amanhecer do lugar (06:00 sem local), não à 00:00. Devolve a data civil em que esse dia começou
+     (chave 'AAAA-MM-DD', mesmo formato de sempre). Antes do amanhecer ainda vale o dia anterior. dataLocal continua sendo só a data civil. */
+  const diaAtual = (d) => {
+    d = d || new Date();
+    const K = window.LiturgyKit;
+    try {
+      if (K && typeof K.litDay === 'function' && typeof K.civilOfLitDay === 'function') { const c = K.civilOfLitDay(K.litDay(d.getTime())); if (typeof c === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c)) return c; }
+    } catch (e) { /* cai no padrão abaixo */ }
+    return horasDecimais(d) < 6 ? dataLocal(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1)) : dataLocal(d);
+  };
   const horaLocal = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
   const horasDecimais = (d) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
   function dataValida(s) {
@@ -132,5 +142,5 @@ window.TeurgicaBase = (function () {
 
   window.TeurgicaData = { TAGS, PERIODOS, EXCLUSOES, resumirDia, carregarDia, listarPeriodo, listarLogs };
 
-  return { safe, esc, pad, TAGS, PERIODOS, EXCLUSOES, PER_INFO, TEXTO_MAX, CHAVE_ABA, MESES, dataLocal, horaLocal, horasDecimais, dataValida, dataExtenso, fmtBR, novoId, store, carregarDia, listarPeriodo, listarLogs, resumirDia };
+  return { safe, esc, pad, TAGS, PERIODOS, EXCLUSOES, PER_INFO, TEXTO_MAX, CHAVE_ABA, MESES, dataLocal, diaAtual, horaLocal, horasDecimais, dataValida, dataExtenso, fmtBR, novoId, store, carregarDia, listarPeriodo, listarLogs, resumirDia };
 })();

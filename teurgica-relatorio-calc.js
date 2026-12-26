@@ -35,6 +35,35 @@ window.TeurgicaRelCalc = (function () {
     return a + ' de ' + MESES[ini.getMonth()] + ' de ' + ini.getFullYear() + ' a ' + b + ' de ' + MESES[fim.getMonth()] + ' de ' + fim.getFullYear();
   }
 
+  /* ---------- semana do relatório (8.3.0) ----------
+     Semana LUNAR: a 1ª começa na Lua Nova, a 2ª na Lua Crescente (Quarto Crescente), a 3ª na Lua Cheia, a 4ª na Lua Minguante (Quarto Minguante),
+     até o fim do mês lunar do Calendário Litúrgico. Sem o LiturgyKit, cai na semana civil (domingo a sábado).
+     ref = {k, q} (lunar) ou {ini: Date} (civil). Os dias são chaves civis 'AAAA-MM-DD' (o dia litúrgico começa no amanhecer). */
+  function semanaDe(ref) {
+    const K = window.LiturgyKit;
+    if (ref && ref.k !== undefined && K && typeof K.lunarMonthK === 'function') {
+      const lm = safe(() => K.lunarMonthK(ref.k), null);
+      const w = lm && lm.semanas && lm.semanas[ref.q];
+      if (w && w.dates.length) {
+        return { ref: { k: ref.k, q: ref.q }, lunar: true, dias: w.dates, ini: w.ini, fim: w.fim, fase: w.fase, numero: w.numero,
+          titulo: w.numero + 'ª semana · ' + w.fase + ' · Mês ' + lm.roman + ' ' + lm.name,
+          intervalo: ddmm(w.ini) + ' a ' + ddmm(w.fim) + '/' + w.fim.slice(0, 4) };
+      }
+    }
+    const ini = ref && ref.ini instanceof Date ? ref.ini : domingoDe(new Date());
+    const dias = []; for (let i = 0; i < 7; i++) dias.push(B.dataLocal(somaDias(ini, i)));
+    return { ref: { ini }, lunar: false, dias, ini: dias[0], fim: dias[6], fase: '', numero: 0, titulo: rotuloSemana(ini), intervalo: '' };
+  }
+  function semanaDeData(s) {
+    const K = window.LiturgyKit, lm = K && typeof K.lunarMonth === 'function' ? safe(() => K.lunarMonth(s), null) : null;
+    if (lm && lm.semanas) { for (let q = 0; q < lm.semanas.length; q++) if (lm.semanas[q].dates.indexOf(s) >= 0) return { k: lm.k, q }; }
+    return { ini: domingoDe(dataDeStr(s)) };
+  }
+  function semanaVizinha(ref, dir) {
+    if (ref.k !== undefined) { let k = ref.k, q = ref.q + dir; if (q < 0) { k--; q = 3; } else if (q > 3) { k++; q = 0; } return { k, q }; }
+    return { ini: somaDias(ref.ini, 7 * dir) };
+  }
+
   /* linha do log já validada (dados importados nunca chegam crus à tela) */
   function linhaLog(l) {
     let h = typeof l.horas === 'number' && isFinite(l.horas) && l.horas >= 0 && l.horas < 24 ? l.horas : null;
@@ -104,5 +133,5 @@ window.TeurgicaRelCalc = (function () {
   }
 
 
-  return { HOJE_SEM_DIARIO_VERMELHO, ANO_MIN, SEMANA_FALLBACK, planetasDaSemana, cap, domingoDe, somaDias, anoOk, dataDeStr, ddmm, hhmmss, rotuloSemana, linhaLog, ultimoSalvamento, infoDia, pol, n2, setor, discoLua, mesDe, refDeData, refVizinha, estadoMes, ANO_MAX };
+  return { HOJE_SEM_DIARIO_VERMELHO, ANO_MIN, SEMANA_FALLBACK, planetasDaSemana, cap, domingoDe, somaDias, anoOk, dataDeStr, ddmm, hhmmss, rotuloSemana, semanaDe, semanaDeData, semanaVizinha, linhaLog, ultimoSalvamento, infoDia, pol, n2, setor, discoLua, mesDe, refDeData, refVizinha, estadoMes, ANO_MAX };
 })();

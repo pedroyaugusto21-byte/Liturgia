@@ -12,8 +12,8 @@
 
 
   /* dados e cálculo do Relatório (teurgica-dados.js, teurgica-relatorio-calc.js) */
-  const { safe, esc, TAGS, PERIODOS, EXCLUSOES, PER_INFO, TEXTO_MAX, CHAVE_ABA, dataLocal, horaLocal, horasDecimais, dataValida, dataExtenso, fmtBR, novoId, store, carregarDia, listarPeriodo, listarLogs } = window.TeurgicaBase;
-  const { planetasDaSemana, domingoDe, somaDias, anoOk, dataDeStr, ddmm, rotuloSemana, linhaLog, ultimoSalvamento, infoDia, pol, n2, setor, discoLua, mesDe, refDeData, refVizinha, estadoMes } = window.TeurgicaRelCalc;
+  const { safe, esc, TAGS, PERIODOS, EXCLUSOES, PER_INFO, TEXTO_MAX, CHAVE_ABA, dataLocal, diaAtual, horaLocal, horasDecimais, dataValida, dataExtenso, fmtBR, novoId, store, carregarDia, listarPeriodo, listarLogs } = window.TeurgicaBase;
+  const { planetasDaSemana, domingoDe, somaDias, anoOk, dataDeStr, ddmm, rotuloSemana, semanaDe, semanaDeData, semanaVizinha, linhaLog, ultimoSalvamento, infoDia, pol, n2, setor, discoLua, mesDe, refDeData, refVizinha, estadoMes } = window.TeurgicaRelCalc;
 
 
   /* ====================================================================
@@ -253,7 +253,7 @@
   }
 
   function trocarData() {
-    const hoje = dataLocal();
+    const hoje = diaAtual();
     let v = el.teuData.value;
     if (!dataValida(v)) { el.teuData.value = dataSel; return; }
     if (v > hoje) v = hoje;
@@ -327,10 +327,10 @@
     safe(() => {
       const agora = new Date();
       el.teuHora.textContent = horaLocal(agora);
-      const ext = dataExtenso(agora);
+      const hojeD = diaAtual(agora), ext = dataExtenso(new Date(+hojeD.slice(0, 4), +hojeD.slice(5, 7) - 1, +hojeD.slice(8, 10), 12));
       if (ext !== ultimaDataExt) {
         ultimaDataExt = ext; el.teuDataExt.textContent = ext;
-        const hoje = dataLocal(agora);
+        const hoje = hojeD;
         el.teuData.max = hoje;                                   /* virou o dia com a aba aberta */
         if (seguirHoje && dataSel !== hoje && !sujo) { dataSel = hoje; el.teuData.value = hoje; carregarNoForm(false); }
       }
@@ -348,11 +348,11 @@
     if (!diarioPronto) {
       diarioPronto = true;
       montarDiario();
-      dataSel = dataLocal(); seguirHoje = true;
+      dataSel = diaAtual(); seguirHoje = true;
       el.teuData.max = dataSel; el.teuData.value = dataSel;
       carregarNoForm(false);
     } else {
-      const hoje = dataLocal();
+      const hoje = diaAtual();
       el.teuData.max = hoje;
       if (seguirHoje && dataSel !== hoje && !sujo) { dataSel = hoje; el.teuData.value = hoje; carregarNoForm(false); }
     }
@@ -366,7 +366,7 @@
   /* true: hoje, ainda sem diário, já aparece em vermelho (o dia pode ser escrito até o fim); false: hoje fica neutro até salvar */
   const COR_OK = '#7AC97A', COR_NO = '#E05555', COR_OURO = '#f3d08a';
   const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; };
-  let relModo = 'semanal', relSemIni = null, relMes = null, relToken = 0, relFoco = null, relArmado = null, relToque = 0;
+  let relModo = 'semanal', relSem = null, relMes = null, relToken = 0, relFoco = null, relArmado = null, relToque = 0;
   const relAbertos = new Set();                            /* dias (AAAA-MM-DD) abertos na visão semanal: sobrevive aos redesenhos */
   const rel = {};                                          /* referências do DOM */
 
@@ -375,7 +375,7 @@
   /* ---------- visão semanal ---------- */
   function montarDetalhe(det, s, reg, logsDia) {
     if (det.querySelector('.teu-det, .teu-det-sem')) return;
-    if (!reg) { det.appendChild(mk('p', 'teu-det-sem', s > dataLocal() ? 'Este dia ainda não chegou.' : 'Sem registro neste dia.' + (s < dataLocal() ? ' Photagogia: Não-feito.' : ''))); return; }
+    if (!reg) { det.appendChild(mk('p', 'teu-det-sem', s > diaAtual() ? 'Este dia ainda não chegou.' : 'Sem registro neste dia.' + (s < diaAtual() ? ' Photagogia: Não-feito.' : ''))); return; }
     const box = mk('div', 'teu-det');
     const esq = mk('div', 'teu-det-esq');
     const ult = ultimoSalvamento(reg, logsDia);
@@ -390,7 +390,7 @@
 
     const dir = mk('div', 'teu-det-dir');
     dir.appendChild(mk('p', 'teu-det-texto' + (reg.texto ? '' : ' teu-det-sem-texto'), reg.texto ? reg.texto : (PERIODOS.some((p) => reg.clima[p].length) ? 'Sem texto: só o clima foi registrado.' : 'Sem texto nem clima: só a Photagogia foi registrada.')));
-    const fs = reg.photagogia ? 'feito' : (s < dataLocal() ? 'nao' : 'aberto');
+    const fs = reg.photagogia ? 'feito' : (s < diaAtual() ? 'nao' : 'aberto');
     dir.appendChild(mk('p', 'teu-det-phot teu-det-phot-' + fs, 'Photagogia: ' + PHOT_ROTULO[fs]));
     const clima = mk('div', 'teu-det-clima');
     PERIODOS.forEach((p) => {
@@ -416,17 +416,17 @@
     det.appendChild(box);
   }
 
-  function montarSemana(corpo, ini, mapa, logsPorDia) {
-    const hojeS = dataLocal(), plan = planetasDaSemana();
+  function montarSemana(corpo, wi, mapa, logsPorDia) {
+    const hojeS = diaAtual(), plan = planetasDaSemana();
     const ul = mk('ul', 'teu-sem-lista');
-    for (let i = 0; i < 7; i++) {
-      const s = dataLocal(somaDias(ini, i)), reg = mapa[s] || null, inf = infoDia(s, reg, hojeS), logsDia = logsPorDia[s] || [];
+    wi.dias.forEach((s) => {
+      const reg = mapa[s] || null, inf = infoDia(s, reg, hojeS), logsDia = logsPorDia[s] || [], dsem = dataDeStr(s).getDay();   /* planeta do dia = dia da semana da data civil do dia litúrgico */
       const li = mk('li');
       const det = mk('details', 'teu-dia' + (inf.hoje ? ' teu-hoje' : '')); det.setAttribute('data-data', s);
       const sm = mk('summary', 'teu-dia-h');
       const chev = mk('span', 'teu-chev'); chev.setAttribute('aria-hidden', 'true'); sm.appendChild(chev);
-      const pl = mk('span', 'teu-planeta', plan[i].sym); pl.setAttribute('aria-hidden', 'true'); sm.appendChild(pl);
-      sm.appendChild(mk('span', 'ou-sr', plan[i].name + ', '));
+      const pl = mk('span', 'teu-planeta', plan[dsem].sym); pl.setAttribute('aria-hidden', 'true'); sm.appendChild(pl);
+      sm.appendChild(mk('span', 'ou-sr', plan[dsem].name + ', '));
       sm.appendChild(mk('span', 'teu-sem-data', ddmm(s) + (inf.hoje ? ' · hoje' : '')));
       sm.appendChild(mk('span', 'teu-sem-res', inf.texto));
       if (inf.tem) sm.appendChild(mk('span', 'teu-marca teu-marca-ok', '✓ diário'));
@@ -438,13 +438,13 @@
       });
       if (relAbertos.has(s)) { det.open = true; montarDetalhe(det, s, reg, logsDia); }
       li.appendChild(det); ul.appendChild(li);
-    }
+    });
     corpo.appendChild(ul);
   }
 
   /* ---------- visão mensal ---------- */
   function montarMes(corpo, mi, mapa) {
-    const n = mi.dias.length, hojeS = dataLocal(), step = 360 / n;
+    const n = mi.dias.length, hojeS = diaAtual(), step = 360 / n;
     const K = window.LiturgyKit, temLua = !!(K && typeof K.moonInfo === 'function');
     const R1 = 250, R2 = 440, R_NUM = 305, R_LUA = 386, R_CHK = 268, R_PH = 338;
     const dias = []; let feitos = 0, passados = 0, idxTab = 0;
@@ -524,7 +524,9 @@
     const sem = relModo === 'semanal';
     const mi = sem ? null : mesDe(relMes);
     if (!sem) relMes = mi.ref;
-    const sDe = sem ? dataLocal(relSemIni) : mi.ini, sAte = sem ? dataLocal(somaDias(relSemIni, 6)) : mi.fim;
+    const wi = sem ? semanaDe(relSem) : null;
+    if (sem) relSem = wi.ref;
+    const sDe = sem ? wi.ini : mi.ini, sAte = sem ? wi.fim : mi.fim;
     const [regs, logs] = await Promise.all([listarPeriodo(sDe, sAte), sem ? listarLogs(sDe, sAte) : Promise.resolve([])]);
     if (meu !== relToken) return;                              /* uma navegação mais nova já assumiu */
     const mapa = {}; regs.forEach((r) => { mapa[r.data] = r; });
@@ -532,9 +534,9 @@
     rel.corpo.textContent = '';
     relArmado = null;
     if (sem) {
-      rel.tit.textContent = rotuloSemana(relSemIni);
+      rel.tit.textContent = wi.lunar ? wi.titulo + ' · ' + wi.intervalo : wi.titulo;
       const porDia = {}; logs.forEach((l) => { (porDia[l.data] || (porDia[l.data] = [])).push(l); });
-      montarSemana(rel.corpo, relSemIni, mapa, porDia);
+      montarSemana(rel.corpo, wi, mapa, porDia);
     } else {
       rel.tit.textContent = mi.lunar ? mi.titulo + ' · ' + mi.intervalo : mi.titulo;
       montarMes(rel.corpo, mi, mapa);
@@ -549,9 +551,9 @@
 
   function navegar(dir) {
     if (relModo === 'semanal') {
-      const novo = somaDias(relSemIni, 7 * dir);
-      if (!anoOk(novo) || !anoOk(somaDias(novo, 6))) return;
-      relSemIni = novo;
+      const nw = semanaDe(semanaVizinha(relSem, dir));
+      if (!anoOk(dataDeStr(nw.ini)) || !anoOk(dataDeStr(nw.fim))) return;
+      relSem = nw.ref;
     } else {
       const novo = mesDe(refVizinha(relMes, dir));
       if (!anoOk(dataDeStr(novo.ini)) || !anoOk(dataDeStr(novo.fim))) return;
@@ -560,16 +562,16 @@
     renderRelatorio();
   }
   function irHoje() {
-    const h = new Date();
-    relSemIni = domingoDe(h); relMes = refDeData(dataLocal(h));
+    const hs = diaAtual();
+    relSem = semanaDeData(hs); relMes = refDeData(hs);
     renderRelatorio();
   }
   function trocarModo(modo) {
     if (modo === relModo || (modo !== 'semanal' && modo !== 'mensal')) return;
-    if (modo === 'mensal') relMes = refDeData(dataLocal(somaDias(relSemIni, 3)));
+    if (modo === 'mensal') { const w0 = semanaDe(relSem); relMes = refDeData(w0.dias[Math.floor(w0.dias.length / 2)]); }
     else {
-      const mi = mesDe(relMes), hs = dataLocal();
-      relSemIni = domingoDe(dataDeStr(mi.dias.indexOf(hs) >= 0 ? hs : mi.ini));
+      const mi = mesDe(relMes), hs = diaAtual();
+      relSem = semanaDeData(mi.dias.indexOf(hs) >= 0 ? hs : mi.ini);
     }
     relModo = modo;
     renderRelatorio();
@@ -577,13 +579,13 @@
   /* do círculo do mês para o detalhe do dia na visão semanal */
   function abrirDia(s) {
     if (!dataValida(s)) return;
-    relModo = 'semanal'; relSemIni = domingoDe(dataDeStr(s)); relAbertos.add(s); relFoco = s;
+    relModo = 'semanal'; relSem = semanaDeData(s); relAbertos.add(s); relFoco = s;
     renderRelatorio();
   }
 
   function montarRelatorio() {
-    const h = new Date();
-    relSemIni = domingoDe(h); relMes = refDeData(dataLocal(h)); relModo = 'semanal';
+    const hs = diaAtual();
+    relSem = semanaDeData(hs); relMes = refDeData(hs); relModo = 'semanal';
     el.panel_relatorio.innerHTML =
       '<div class="teu-rel">' +
         '<div class="teu-rel-modos" role="group" aria-label="Tipo de relatório">' +

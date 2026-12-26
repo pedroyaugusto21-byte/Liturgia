@@ -663,11 +663,28 @@ function moonInfo(date) {
   return { age, frac, elong: frac * 360, phaseName: PHASES[phaseIndex], phaseIndex };
 }
 /* Mês lunar do Calendário Litúrgico (começa no dia litúrgico seguinte à Lua Nova; nome e número como no relógio) */
+/* Semanas lunares do mês (8.3.0): 1ª começa na Lua Nova, 2ª no Quarto Crescente, 3ª na Lua Cheia, 4ª no Quarto Minguante, até o fim do mês.
+   Mesmo critério de anoLiturgico: o dia do mês cuja Lua (ao meio-dia) está mais perto de 90°, 180° e 270° de elongação. */
+const semanasMemo = new Map();
+function semanasLunares(dates) {
+  const n = dates.length, alvo = [0, 90, 180, 270], ini = [0];
+  const luas = dates.map((d) => moonInfo(CoelumTz.make(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 12)).elong);
+  for (let q = 1; q < 4; q++) {
+    let melhor = 0, dm = 999;
+    luas.forEach((e, j) => { const d = Math.abs(((e - alvo[q] + 540) % 360) - 180); if (d < dm) { dm = d; melhor = j; } });
+    ini.push(melhor);
+  }
+  if (!(ini[1] > ini[0] && ini[2] > ini[1] && ini[3] > ini[2] && ini[3] < n)) { for (let q = 0; q < 4; q++) ini[q] = Math.floor(n * q / 4); }   /* sem fase reconhecível: divide em 4 partes */
+  const NOMES = ['Lua Nova', 'Lua Crescente', 'Lua Cheia', 'Lua Minguante'];
+  return ini.map((i0, q) => { const i1 = q < 3 ? ini[q + 1] : n; return { q, numero: q + 1, fase: NOMES[q], dates: dates.slice(i0, i1), ini: dates[i0], fim: dates[i1 - 1] }; });
+}
 function lunarMonthK(k) {
   const startDay = monthStartDay(k), next = monthStartDay(k + 1), month = (((k + 1) % 12) + 12) % 12;
   const dates = [];
   for (let L = startDay; L < next; L++) dates.push(civilOfLitDay(L));
-  return { k, month, name: monthName(month), roman: ROMAN[month], days: next - startDay, startDay, dates, start: dates[0], end: dates[dates.length - 1] };
+  let semanas = semanasMemo.get(startDay + ':' + next);
+  if (!semanas) { semanas = semanasLunares(dates); if (semanasMemo.size > 400) semanasMemo.clear(); semanasMemo.set(startDay + ':' + next, semanas); }
+  return { k, month, name: monthName(month), roman: ROMAN[month], days: next - startDay, startDay, dates, start: dates[0], end: dates[dates.length - 1], semanas };
 }
 function lunarMonth(x) {
   const ms = x instanceof Date ? x.getTime() : (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? CoelumTz.make(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10), 12) : Number(x));
