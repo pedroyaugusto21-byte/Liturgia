@@ -1,0 +1,10 @@
+Calendarium 8.3.0 + alterações de teste (a versão continua 8.3.0).
+Copie cada arquivo de Liturgia-main/ por cima do arquivo de mesmo nome no repositório.
+
+1) Diário — preces/atos votivos por horário
+   teurgica.js, teurgica.css, teurgica-relatorio-calc.js, liturgy.js
+2) Log (diario_log) aceita as ações 'prece' e 'prece-desfeita' com o campo 'periodo'
+   nuvem.js, importar.js, firestore.rules  (REPUBLICAR firestore.rules no console do Firebase)
+3) Lembretes — fases da Lua e painel recolhível
+   lembretes.js, lembretes.css
+4) sw.js — regenerado (node scripts/gerar-sw.js) para o navegador buscar os arquivos novos

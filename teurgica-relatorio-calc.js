@@ -69,11 +69,26 @@ window.TeurgicaRelCalc = (function () {
     let h = typeof l.horas === 'number' && isFinite(l.horas) && l.horas >= 0 && l.horas < 24 ? l.horas : null;
     if (h === null && typeof l.salvoEm === 'string') { const d = new Date(l.salvoEm); if (!isNaN(d.getTime())) h = horasDecimais(d); }
     const hora = typeof l.hora === 'string' && /^\d{2}:\d{2}:\d{2}$/.test(l.hora) ? l.hora : (h !== null ? hhmmss(h) : '—');
-    return { horas: h, hora, acao: l.acao === 'criou' || l.acao === 'atualizou' ? l.acao : '—' };
+    const prece = l.acao === 'prece' || l.acao === 'prece-desfeita';
+    const periodo = prece && (l.periodo === 'amanhecer' || l.periodo === 'entardecer' || l.periodo === 'noite') ? l.periodo : null;
+    return { horas: h, hora, acao: l.acao === 'criou' || l.acao === 'atualizou' || prece ? l.acao : '—', prece, periodo };
+  }
+  const ehPreceLog = (l) => !!l && (l.acao === 'prece' || l.acao === 'prece-desfeita');
+  /* Preces/atos votivos do dia (linhas do diario_log com acao 'prece' | 'prece-desfeita'): vale a ÚLTIMA ação de cada período.
+     Devolve { amanhecer?, entardecer?, noite? } → { horas, hora } só dos períodos hoje marcados. */
+  function precesAtivas(logsDia) {
+    const out = {};
+    (Array.isArray(logsDia) ? logsDia : []).filter(ehPreceLog)
+      .sort((a, b) => (String(a.salvoEm) < String(b.salvoEm) ? -1 : String(a.salvoEm) > String(b.salvoEm) ? 1 : 0))
+      .forEach((l) => {
+        const L = linhaLog(l); if (!L.periodo) return;
+        if (L.acao === 'prece' && L.horas !== null) out[L.periodo] = { horas: L.horas, hora: L.hora }; else delete out[L.periodo];
+      });
+    return out;
   }
   /* hora do ÚLTIMO salvamento do dia (log; senão o salvoEm do registro) */
   function ultimoSalvamento(reg, logsDia) {
-    for (let i = logsDia.length - 1; i >= 0; i--) { const L = linhaLog(logsDia[i]); if (L.horas !== null) return L; }
+    for (let i = logsDia.length - 1; i >= 0; i--) { const L = linhaLog(logsDia[i]); if (L.horas !== null && !L.prece) return L; }   /* preces não são salvamentos */
     if (reg && reg.salvoEm) { const d = new Date(reg.salvoEm); if (!isNaN(d.getTime())) { const h = horasDecimais(d); return { horas: h, hora: hhmmss(h), acao: '—' }; } }
     return null;
   }
@@ -133,5 +148,5 @@ window.TeurgicaRelCalc = (function () {
   }
 
 
-  return { HOJE_SEM_DIARIO_VERMELHO, ANO_MIN, SEMANA_FALLBACK, planetasDaSemana, cap, domingoDe, somaDias, anoOk, dataDeStr, ddmm, hhmmss, rotuloSemana, semanaDe, semanaDeData, semanaVizinha, linhaLog, ultimoSalvamento, infoDia, pol, n2, setor, discoLua, mesDe, refDeData, refVizinha, estadoMes, ANO_MAX };
+  return { HOJE_SEM_DIARIO_VERMELHO, ANO_MIN, SEMANA_FALLBACK, planetasDaSemana, cap, domingoDe, somaDias, anoOk, dataDeStr, ddmm, hhmmss, rotuloSemana, semanaDe, semanaDeData, semanaVizinha, linhaLog, ehPreceLog, precesAtivas, ultimoSalvamento, infoDia, pol, n2, setor, discoLua, mesDe, refDeData, refVizinha, estadoMes, ANO_MAX };
 })();

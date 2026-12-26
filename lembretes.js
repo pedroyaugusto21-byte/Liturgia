@@ -1,4 +1,4 @@
-/* Lembretes de Noumênia, festas e marcos do dia (8.1.0; marcos na 8.3.0) — avisos da Lua Nova (Noumênia), das 8 festas do ano litúrgico,
+/* Lembretes de Noumênia, fases da Lua, festas e marcos do dia (8.1.0; marcos na 8.3.0) — avisos da Lua Nova (Noumênia), do Quarto Crescente, da Lua Cheia e do Quarto Minguante, das 8 festas do ano litúrgico,
    das festas pessoais e, 5 minutos antes, do Nascer do Sol, do Meio-Dia celeste e do Pôr do Sol.
    · Tudo neste aparelho: preferências em localStorage "calendarium.lembretes.*" (não vão para a nuvem); sem conta e sem internet.
    · A permissão de notificação só é pedida quando a pessoa toca em "Ativar lembretes".
@@ -22,13 +22,13 @@
   var CACHE = 'lembretes-agenda';
   var TAG_SYNC = 'calendarium-lembretes';
   var DIAS_AGENDA = 400;
-  var PADRAO = { ativo: '0', noumenia: '1', festas: '1', pessoais: '1', antecedencia: '0' };
+  var PADRAO = { ativo: '0', noumenia: '1', fases: '1', festas: '1', pessoais: '1', antecedencia: '0', aberto: '0' };
   var el = function (id) { return document.getElementById(id); };
   var pad = function (n) { return String(n).padStart(2, '0'); };
 
   function ler(k) { try { var v = localStorage.getItem(P + k); return v == null ? PADRAO[k] : v; } catch (e) { return PADRAO[k]; } }
   function gravar(k, v) { try { localStorage.setItem(P + k, String(v)); } catch (e) { /* sem armazenamento: vale só nesta sessão */ } }
-  function prefs() { return { ativo: ler('ativo') === '1', noumenia: ler('noumenia') === '1', festas: ler('festas') === '1', pessoais: ler('pessoais') === '1', antecedencia: ler('antecedencia') === '1' ? 1 : 0 }; }
+  function prefs() { return { ativo: ler('ativo') === '1', noumenia: ler('noumenia') === '1', fases: ler('fases') === '1', festas: ler('festas') === '1', pessoais: ler('pessoais') === '1', antecedencia: ler('antecedencia') === '1' ? 1 : 0 }; }
   function avisados() { try { return JSON.parse(localStorage.getItem(P + 'avisados') || '{}') || {}; } catch (e) { return {}; } }
   function gravarAvisados(o) { try { localStorage.setItem(P + 'avisados', JSON.stringify(o)); } catch (e) { /* ignora */ } }
 
@@ -196,6 +196,24 @@
     e.textContent = ativo ? marcosLinhaTexto() : '';
   }
 
+  /* Fases da Lua (além da Lua Nova, que é a Noumênia): Quarto Crescente, Lua Cheia e Quarto Minguante, nos instantes exatos de
+     MansoesLunares.phaseInstants (mesma conta da aba Lunar). Cada fase cai no dia civil do aparelho em que ocorre. */
+  var NOMES_FASE = { cres: 'Quarto Crescente', cheia: 'Lua Cheia', min: 'Quarto Minguante' };
+  var cacheFases = { de: '', ate: '', lista: [] };
+  function fasesLua(de, ate) {
+    if (cacheFases.de === de && cacheFases.ate === ate) return cacheFases.lista;
+    var M = window.MansoesLunares, lista = [];
+    if (M && M.phaseInstants) {
+      try {
+        M.phaseInstants(ms0(somaDias(de, -1), 0), ms0(somaDias(ate, 1), 0)).forEach(function (x) {
+          if (NOMES_FASE[x.k]) lista.push({ k: x.k, nome: NOMES_FASE[x.k], ms: x.ms, data: civil(new Date(x.ms)) });
+        });
+      } catch (e) { /* sem fases: segue só com o resto */ }
+    }
+    cacheFases = { de: de, ate: ate, lista: lista };
+    return lista;
+  }
+
   /* Agenda: lista de { chave, tipo, data, avisar, titulo, corpo } dos próximos ~400 dias, já filtrada pelas escolhas da pessoa */
   function agenda(hoje) {
     var p = prefs(), K = window.LiturgyKit, out = [];
@@ -214,6 +232,7 @@
         if (p.festas) a.festas.forEach(function (f) { if (!vistos['f' + f.k + f.data]) { vistos['f' + f.k + f.data] = 1; add('festa', f.data, f.nome, f.rotulo + ' (' + br(f.data) + ').'); } });
       });
     }
+    if (p.fases) fasesLua(hoje, fim).forEach(function (f) { add('fase', f.data, f.nome, f.nome + ' às ' + fmtHora(f.ms) + ' (' + br(f.data) + ').'); });
     if (p.pessoais && window.Festas && Festas.list) {
       Festas.list().forEach(function (f) { if (f && f.data) add('pessoal', f.data, f.nome, 'Sua festa pessoal (' + br(f.data) + ').'); });
     }
@@ -337,7 +356,7 @@
     b.textContent = p.ativo ? 'Desativar lembretes' : 'Ativar lembretes';
     b.setAttribute('aria-pressed', p.ativo ? 'true' : 'false');
     el('lembTeste').hidden = !p.ativo;
-    el('lembNoumenia').checked = p.noumenia; el('lembFestas').checked = p.festas; el('lembPessoais').checked = p.pessoais;
+    el('lembNoumenia').checked = p.noumenia; el('lembFases').checked = p.fases; el('lembFestas').checked = p.festas; el('lembPessoais').checked = p.pessoais;
     el('lembDia0').checked = p.antecedencia === 0; el('lembDia1').checked = p.antecedencia === 1;
     atualizarMarcosLinha();
     return estadoTexto().then(dizer);
@@ -356,11 +375,12 @@
     var host = el('lembretesBox');
     if (!host || el('lembAtivar')) return;
     host.innerHTML =
-      '<section class="myst-lembretes" aria-labelledby="lembTit">' +
-        '<h2 id="lembTit">Lembretes</h2>' +
-        '<p class="lemb-txt">Avisos da Noumênia (Lua Nova), das oito festas do ano litúrgico e das suas festas pessoais, e, 5 minutos antes, do Nascer do Sol, do Meio-Dia celeste e do Pôr do Sol. Funcionam neste aparelho, sem conta e sem internet.</p>' +
+      '<details class="myst-lembretes" id="lembDet"' + (ler('aberto') === '1' ? ' open' : '') + '>' +
+        '<summary id="lembTit">Lembretes</summary>' +
+        '<p class="lemb-txt">Avisos da Noumênia (Lua Nova), das outras fases da Lua (Quarto Crescente, Lua Cheia e Quarto Minguante), das oito festas do ano litúrgico e das suas festas pessoais, e, 5 minutos antes, do Nascer do Sol, do Meio-Dia celeste e do Pôr do Sol. Funcionam neste aparelho, sem conta e sem internet.</p>' +
         '<fieldset class="lemb-g"><legend>Avisar sobre</legend>' +
           '<label><input type="checkbox" id="lembNoumenia"> Noumênia (começo de cada mês lunar)</label>' +
+          '<label><input type="checkbox" id="lembFases"> Fases da Lua (Quarto Crescente, Cheia e Minguante)</label>' +
           '<label><input type="checkbox" id="lembFestas"> As oito festas do ano</label>' +
           '<label><input type="checkbox" id="lembPessoais"> Minhas festas pessoais</label></fieldset>' +
         '<fieldset class="lemb-g"><legend>Quando</legend>' +
@@ -372,13 +392,14 @@
         '<p class="lemb-estado" id="lembEstado" role="status" aria-live="polite"></p>' +
         '<p class="lemb-marcos" id="lembMarcos" hidden></p>' +
         '<p class="lemb-nota" id="lembNota">Os avisos dos marcos aparecem na barra de notificações do aparelho. Com o app aberto ou em segundo plano saem na hora certa; com o app totalmente fechado dependem do navegador (agendamento nativo ou sincronização periódica), e a garantia de horário exato só existe com um servidor de push. Para alarmes que não dependem do navegador, use "Alarmes no calendário do aparelho"; para conferir as notificações, "Enviar aviso de teste".</p>' +
-      '</section>';
+      '</details>';
+    el('lembDet').addEventListener('toggle', function () { gravar('aberto', el('lembDet').open ? '1' : '0'); });
     function mudou() {
-      gravar('noumenia', el('lembNoumenia').checked ? '1' : '0'); gravar('festas', el('lembFestas').checked ? '1' : '0'); gravar('pessoais', el('lembPessoais').checked ? '1' : '0');
+      gravar('noumenia', el('lembNoumenia').checked ? '1' : '0'); gravar('fases', el('lembFases').checked ? '1' : '0'); gravar('festas', el('lembFestas').checked ? '1' : '0'); gravar('pessoais', el('lembPessoais').checked ? '1' : '0');
       gravar('antecedencia', el('lembDia1').checked ? '1' : '0');
       guardarAgenda();
     }
-    ['lembNoumenia', 'lembFestas', 'lembPessoais', 'lembDia0', 'lembDia1'].forEach(function (id) { el(id).addEventListener('change', mudou); });
+    ['lembNoumenia', 'lembFases', 'lembFestas', 'lembPessoais', 'lembDia0', 'lembDia1'].forEach(function (id) { el(id).addEventListener('change', mudou); });
     el('lembIcs').addEventListener('click', baixarIcs);
     el('lembTeste').addEventListener('click', function () {
       dizer('Enviando aviso de teste…');

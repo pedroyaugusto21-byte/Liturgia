@@ -141,8 +141,12 @@
     if (!dataValida(d.data) || typeof d.salvoEm !== 'string' || !d.salvoEm || d.salvoEm.length > 40) return null;
     if (typeof d.hora !== 'string' || !RE_HORA.test(d.hora)) return null;
     if (typeof d.horas !== 'number' || !isFinite(d.horas) || d.horas < 0 || d.horas > 24) return null;
-    if (d.acao !== 'criou' && d.acao !== 'atualizou') return null;
-    return { data: d.data, salvoEm: d.salvoEm, hora: d.hora, horas: d.horas, acao: d.acao, nuvemId: id };
+    const prece = d.acao === 'prece' || d.acao === 'prece-desfeita';
+    if (d.acao !== 'criou' && d.acao !== 'atualizou' && !prece) return null;
+    if (prece && d.periodo !== 'amanhecer' && d.periodo !== 'entardecer' && d.periodo !== 'noite') return null;
+    const r = { data: d.data, salvoEm: d.salvoEm, hora: d.hora, horas: d.horas, acao: d.acao, nuvemId: id };
+    if (prece) r.periodo = d.periodo;
+    return r;
   }
   function limparFesta(d, id) {
     if (!ehObj(d) || typeof id !== 'string' || !RE_ID.test(id) || d.id !== id) return null;
@@ -208,7 +212,7 @@
   /* ---- cifrar/decifrar nas fronteiras (o armazenamento local nunca muda) ---- */
   const payloadDe = (n, l) => (n === 'diario'
     ? { texto: l.texto, clima: l.clima, photagogia: l.photagogia, criadoEm: l.criadoEm, id: l.id }
-    : { data: l.data, salvoEm: l.salvoEm, hora: l.hora, horas: l.horas, acao: l.acao });
+    : Object.assign({ data: l.data, salvoEm: l.salvoEm, hora: l.hora, horas: l.horas, acao: l.acao }, l.periodo ? { periodo: l.periodo } : {}));
   const ctxDe = (n, id, d) => ({ uid: E.usuario.uid, colecao: n, id, salvoEm: n === 'diario' && ehObj(d) && typeof d.salvoEm === 'string' ? d.salvoEm : '' });
   async function cifrarDoc(n, id, limpo) {
     const salvoEm = n === 'diario' ? (limpo.salvoEm || '1970-01-01T00:00:00.000Z') : '';

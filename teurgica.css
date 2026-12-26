@@ -425,3 +425,14 @@ dialog#festaDialog::backdrop { background: rgba(5, 8, 16, .75); }
 #teurgicaView .teu-cofre .teu-conta-campo input { min-height: 44px; }
 #teurgicaView .teu-cofre .teu-conta-decisao > .teu-conta-acoes .teu-btn[disabled] { opacity: .55; cursor: default; }
 #teurgicaView .teu-cofre .teu-conta-radio input:focus-visible { outline: 2px solid #f3d08a; outline-offset: 3px; }
+
+/* ----- Preces / atos votivos por horário (símbolo clicável, verde como a Photagogia) ----- */
+#teurgicaView .teu-per-btn { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0; cursor: pointer; align-self: center; height: 36px; }
+#teurgicaView .teu-per-btn:hover { border-color: var(--teu-gold); }
+#teurgicaView .teu-per-btn[aria-disabled="true"] { cursor: default; opacity: .75; }
+#teurgicaView .teu-per-btn[aria-disabled="true"]:hover { border-color: transparent; }
+#teurgicaView .teu-per-btn[aria-pressed="true"], #teurgicaView .teu-per-prece { color: var(--teu-green); background: rgba(122, 201, 122, .16); border-color: var(--teu-green); }
+#teurgicaView .teu-per-prece { border-radius: 8px; border: 1px solid var(--teu-green); }
+#teurgicaView .teu-salvo-prece { color: var(--teu-gold); }
+#teurgicaView .teu-salvo-prece .teu-salvo-sym { font-family: 'Noto Sans Symbols 2', 'Noto Sans Symbols', serif; }
+#teurgicaView .teu-salvo-desfeita { color: var(--teu-muted); text-decoration: line-through; }

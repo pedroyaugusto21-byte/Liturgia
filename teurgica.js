@@ -13,7 +13,7 @@
 
   /* dados e cálculo do Relatório (teurgica-dados.js, teurgica-relatorio-calc.js) */
   const { safe, esc, TAGS, PERIODOS, EXCLUSOES, PER_INFO, TEXTO_MAX, CHAVE_ABA, dataLocal, diaAtual, horaLocal, horasDecimais, dataValida, dataExtenso, fmtBR, novoId, store, carregarDia, listarPeriodo, listarLogs } = window.TeurgicaBase;
-  const { planetasDaSemana, domingoDe, somaDias, anoOk, dataDeStr, ddmm, rotuloSemana, semanaDe, semanaDeData, semanaVizinha, linhaLog, ultimoSalvamento, infoDia, pol, n2, setor, discoLua, mesDe, refDeData, refVizinha, estadoMes } = window.TeurgicaRelCalc;
+  const { planetasDaSemana, domingoDe, somaDias, anoOk, dataDeStr, ddmm, rotuloSemana, semanaDe, semanaDeData, semanaVizinha, linhaLog, ehPreceLog, precesAtivas, ultimoSalvamento, infoDia, pol, n2, setor, discoLua, mesDe, refDeData, refVizinha, estadoMes } = window.TeurgicaRelCalc;
 
 
   /* ====================================================================
@@ -129,12 +129,14 @@
   /* ====================================================================
      5.2 DIÁRIO
      ==================================================================== */
+  const PREC_NOME = { amanhecer: 'ao amanhecer', entardecer: 'ao entardecer', noite: 'à noite' };
+  let precesDia = {}, ocupadoPrece = false;
   let marcasDia = [], dataSel = '', seguirHoje = true, sujo = false, ocupado = false, tokenCarga = 0, ultimaDataExt = '';
 
   function montarDiario() {
     const grupos = PERIODOS.map((p) =>
       '<div class="teu-clima-grupo" role="group" aria-label="' + PER_INFO[p].rotulo + '">' +
-        '<span class="teu-per-sym" aria-hidden="true">' + PER_INFO[p].sym + '</span>' +
+        '<button type="button" class="teu-per-sym teu-per-btn" data-prece="' + p + '" aria-pressed="false" aria-label="Prece ou ato votivo ' + PREC_NOME[p] + '">' + PER_INFO[p].sym + '</button>' +
         '<div class="teu-chips">' + TAGS.map((t) => '<button type="button" class="teu-chip" data-per="' + p + '" data-tag="' + t + '" aria-pressed="false">' + t + '</button>').join('') + '</div>' +
       '</div>').join('');
     el.panel_diario.innerHTML =
@@ -171,6 +173,7 @@
     el.teuTexto.addEventListener('input', () => { sujo = true; });
     el.teuPhi.addEventListener('click', alternarVersos);
     el.panel_diario.querySelectorAll('.teu-chip').forEach((b) => b.addEventListener('click', () => alternarChip(b)));
+    el.panel_diario.querySelectorAll('.teu-per-btn').forEach((b) => b.addEventListener('click', () => alternarPrece(b.dataset.prece)));
     el.teuSalvar.addEventListener('click', salvar);
     el.teuPhot.addEventListener('click', () => { definirPhot(el.teuPhot.getAttribute('aria-pressed') !== 'true'); sujo = true; });
     el.teuData.addEventListener('change', trocarData);
@@ -232,11 +235,52 @@
     if (S) {
       try { itens = (await S.getAll('diario_log') || []).filter((l) => l && l.data === dataSel && typeof l.hora === 'string').sort((a, b) => (a.salvoEm < b.salvoEm ? -1 : a.salvoEm > b.salvoEm ? 1 : 0)); } catch (e) { itens = []; }
     }
-    marcasDia = itens.map((l) => linhaLog(l).horas).filter((h) => h !== null);   /* linhas douradas do mostrador */
+    precesDia = precesAtivas(itens);
+    /* linhas douradas do mostrador: uma por salvamento; cada prece/ato votivo marcado traz o símbolo do horário na ponta */
+    marcasDia = itens.filter((l) => !ehPreceLog(l)).map((l) => linhaLog(l).horas).filter((h) => h !== null)
+      .concat(PERIODOS.filter((p) => precesDia[p]).map((p) => ({ h: precesDia[p].horas, sym: PER_INFO[p].sym })));
+    aplicarPreces();
     safe(tick);
     el.teuSalvos.innerHTML = itens.length
-      ? itens.map((l) => '<li><span class="teu-salvo-h">' + esc(l.hora) + '</span> <span class="teu-salvo-a">' + esc(l.acao === 'criou' || l.acao === 'atualizou' ? l.acao : '—') + '</span></li>').join('')
-      : '<li class="teu-salvo-vazio">Nenhum salvamento neste dia.</li>';
+      ? itens.map((l) => {
+        const L = linhaLog(l);
+        if (L.prece) {
+          const desf = L.acao === 'prece-desfeita', sym = L.periodo ? PER_INFO[L.periodo].sym : '';
+          return '<li><span class="teu-salvo-h">' + esc(l.hora) + '</span> <span class="teu-salvo-a teu-salvo-prece' + (desf ? ' teu-salvo-desfeita' : '') + '"><span class="teu-salvo-sym" aria-hidden="true">' + esc(sym) + '</span> ' + (desf ? 'prece desfeita' : 'prece') + '</span></li>';
+        }
+        return '<li><span class="teu-salvo-h">' + esc(l.hora) + '</span> <span class="teu-salvo-a">' + esc(l.acao === 'criou' || l.acao === 'atualizou' ? l.acao : '—') + '</span></li>';
+      }).join('')
+      : '<li class="teu-salvo-vazio">Nenhum salvamento ou prece neste dia.</li>';
+  }
+
+  /* Símbolo do horário (🜢 🜬 ✧) = prece/ato votivo: um clique marca (verde, como a Photagogia) e grava no log a hora exata;
+     outro clique desfaz. Só vale para o dia de hoje (a hora gravada é a de agora). O estado vem sempre do log (diario_log). */
+  function aplicarPreces() {
+    const hoje = dataSel === diaAtual();
+    el.panel_diario.querySelectorAll('.teu-per-btn').forEach((b) => {
+      const p = b.dataset.prece, a = precesDia[p];
+      b.setAttribute('aria-pressed', a ? 'true' : 'false');
+      b.setAttribute('aria-disabled', hoje ? 'false' : 'true');
+      b.title = a ? 'Prece ' + PREC_NOME[p] + ' registrada às ' + a.hora + (hoje ? ' · clique para desfazer' : '')
+        : hoje ? 'Marcar prece ou ato votivo ' + PREC_NOME[p] + ' (grava a hora agora)' : 'Só é possível marcar no dia de hoje';
+    });
+  }
+  async function alternarPrece(p) {
+    if (PERIODOS.indexOf(p) < 0 || ocupadoPrece) return;
+    if (dataSel !== diaAtual()) { estado('A prece só pode ser marcada no dia de hoje.', true); return; }
+    const S = store();
+    if (!S) { estado('Armazenamento indisponível neste navegador.', true); return; }
+    ocupadoPrece = true;
+    try {
+      const agora = new Date(), desfazer = !!precesDia[p];
+      const r = await S.add('diario_log', { data: dataSel, salvoEm: agora.toISOString(), hora: horaLocal(agora), horas: Math.round(horasDecimais(agora) * 1e5) / 1e5, acao: desfazer ? 'prece-desfeita' : 'prece', periodo: p });
+      if (r === null) throw new Error('add');
+      relSujo = true;
+      estado(desfazer ? 'Prece ' + PREC_NOME[p] + ' desfeita.' : 'Prece ' + PREC_NOME[p] + ' registrada às ' + horaLocal(agora), false);
+      await atualizarSalvos();
+    } catch (e) {
+      estado('Não foi possível registrar a prece. Tente novamente.', true);
+    } finally { ocupadoPrece = false; }
   }
 
   async function carregarNoForm(anunciar) {
@@ -375,13 +419,13 @@
   /* ---------- visão semanal ---------- */
   function montarDetalhe(det, s, reg, logsDia) {
     if (det.querySelector('.teu-det, .teu-det-sem')) return;
-    if (!reg) { det.appendChild(mk('p', 'teu-det-sem', s > diaAtual() ? 'Este dia ainda não chegou.' : 'Sem registro neste dia.' + (s < diaAtual() ? ' Photagogia: Não-feito.' : ''))); return; }
+    if (!reg) { const pr = precesAtivas(logsDia), ps = PERIODOS.filter((p) => pr[p]); if (ps.length) det.appendChild(mk('p', 'teu-det-phot teu-det-phot-feito', 'Preces: ' + ps.map((p) => PER_INFO[p].sym + ' ' + pr[p].hora).join(' · '))); det.appendChild(mk('p', 'teu-det-sem', s > diaAtual() ? 'Este dia ainda não chegou.' : 'Sem registro neste dia.' + (s < diaAtual() ? ' Photagogia: Não-feito.' : ''))); return; }
     const box = mk('div', 'teu-det');
     const esq = mk('div', 'teu-det-esq');
     const ult = ultimoSalvamento(reg, logsDia);
     if (ult && ult.horas !== null) {
       const dial = mk('div', 'teu-dial teu-dial-rel');
-      const svg = safe(() => window.LiturgyKit.dialSVG(ult.horas, { id: 'teu-rel-' + s, luzDe: new Date(s + 'T12:00:00').getTime(), marcas: logsDia.map((l) => linhaLog(l).horas).filter((h) => h !== null) }), '');
+      const svg = safe(() => window.LiturgyKit.dialSVG(ult.horas, { id: 'teu-rel-' + s, luzDe: new Date(s + 'T12:00:00').getTime(), marcas: logsDia.filter((l) => !ehPreceLog(l)).map((l) => linhaLog(l).horas).filter((h) => h !== null).concat(PERIODOS.filter((p) => precesAtivas(logsDia)[p]).map((p) => ({ h: precesAtivas(logsDia)[p].horas, sym: PER_INFO[p].sym }))) }), '');
       if (svg) dial.innerHTML = svg; else dial.textContent = 'Mostrador indisponível';
       esq.appendChild(dial);
       esq.appendChild(mk('p', 'teu-det-hora', 'Anotado às ' + ult.hora));
@@ -395,7 +439,7 @@
     const clima = mk('div', 'teu-det-clima');
     PERIODOS.forEach((p) => {
       const gp = mk('div', 'teu-det-per'); gp.setAttribute('role', 'group'); gp.setAttribute('aria-label', PER_INFO[p].rotulo);
-      const sy = mk('span', 'teu-per-sym', PER_INFO[p].sym); sy.setAttribute('aria-hidden', 'true'); gp.appendChild(sy);
+      const sy = mk('span', 'teu-per-sym' + (precesAtivas(logsDia)[p] ? ' teu-per-prece' : ''), PER_INFO[p].sym); sy.setAttribute('aria-hidden', 'true'); if (precesAtivas(logsDia)[p]) sy.title = 'Prece ' + PREC_NOME[p] + ' às ' + precesAtivas(logsDia)[p].hora; gp.appendChild(sy);
       const chips = mk('span', 'teu-chips');
       if (reg.clima[p].length) reg.clima[p].forEach((t) => chips.appendChild(mk('span', 'teu-tag', t)));
       else chips.appendChild(mk('span', 'teu-nada', 'não registrado'));
@@ -407,7 +451,8 @@
     if (logsDia.length) {
       logsDia.forEach((l) => {
         const L = linhaLog(l), li = mk('li');
-        li.appendChild(mk('span', 'teu-salvo-h', L.hora)); li.appendChild(document.createTextNode(' ')); li.appendChild(mk('span', 'teu-salvo-a', L.acao));
+        li.appendChild(mk('span', 'teu-salvo-h', L.hora)); li.appendChild(document.createTextNode(' '));
+        li.appendChild(mk('span', 'teu-salvo-a' + (L.prece ? ' teu-salvo-prece' + (L.acao === 'prece-desfeita' ? ' teu-salvo-desfeita' : '') : ''), L.prece ? (L.periodo ? PER_INFO[L.periodo].sym + ' ' : '') + (L.acao === 'prece-desfeita' ? 'prece desfeita' : 'prece') : L.acao));
         ul.appendChild(li);
       });
     } else ul.appendChild(mk('li', 'teu-salvo-vazio', 'Nenhum salvamento registrado.'));

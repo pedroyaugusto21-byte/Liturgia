@@ -76,14 +76,15 @@ service cloud.firestore {
 
     // ---------- LOG DE SALVAMENTOS: um documento por salvamento ----------
     function logNormal(d, id) {
-      return d.keys().hasOnly(['data', 'salvoEm', 'hora', 'horas', 'acao', 'nuvemId', 'atualizadoEm'])
+      return d.keys().hasOnly(['data', 'salvoEm', 'hora', 'horas', 'acao', 'periodo', 'nuvemId', 'atualizadoEm'])
         && d.keys().hasAll(['data', 'salvoEm', 'hora', 'horas', 'acao', 'nuvemId', 'atualizadoEm'])
         && d.nuvemId == id
         && d.data is string && d.data.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && d.salvoEm is string && d.salvoEm.size() > 0 && d.salvoEm.size() <= 40
         && d.hora is string && d.hora.matches('[0-9]{2}:[0-9]{2}:[0-9]{2}')
         && d.horas is number && d.horas >= 0 && d.horas <= 24
-        && d.acao in ['criou', 'atualizou'];
+        && d.acao in ['criou', 'atualizou', 'prece', 'prece-desfeita']
+        && (!('periodo' in d.keys()) || d.periodo in ['amanhecer', 'entardecer', 'noite']);   // 'periodo' só nas preces/atos votivos
     }
     function logCifrado(d, id) {
       return d.keys().hasOnly(['nuvemId', 'v', 'alg', 'kid', 'iv', 'ct', 'atualizadoEm'])

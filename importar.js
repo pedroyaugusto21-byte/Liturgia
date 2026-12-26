@@ -60,8 +60,11 @@
     if (!dataValida(d.data) || typeof d.salvoEm !== 'string' || !d.salvoEm || d.salvoEm.length > 40) return null;
     if (typeof d.hora !== 'string' || !RE_HORA.test(d.hora)) return null;
     if (typeof d.horas !== 'number' || !isFinite(d.horas) || d.horas < 0 || d.horas > 24) return null;
-    if (d.acao !== 'criou' && d.acao !== 'atualizou') return null;
+    const prece = d.acao === 'prece' || d.acao === 'prece-desfeita';
+    if (d.acao !== 'criou' && d.acao !== 'atualizou' && !prece) return null;
+    if (prece && d.periodo !== 'amanhecer' && d.periodo !== 'entardecer' && d.periodo !== 'noite') return null;
     const r = { data: d.data, salvoEm: d.salvoEm, hora: d.hora, horas: d.horas, acao: d.acao };
+    if (prece) r.periodo = d.periodo;
     if (typeof d.nuvemId === 'string' && d.nuvemId.length > 0 && d.nuvemId.length <= 80) r.nuvemId = d.nuvemId;
     return r;
   }
@@ -76,7 +79,7 @@
   }
 
   /* identidade de um registro de horário: nuvemId, e (para os sem nuvemId) a assinatura dos campos */
-  const assinatura = (l) => l.data + '|' + l.salvoEm + '|' + l.hora + '|' + l.acao;
+  const assinatura = (l) => l.data + '|' + l.salvoEm + '|' + l.hora + '|' + l.acao + (l.periodo ? '|' + l.periodo : '');
   function chavesLog(l) {
     const k = [assinatura(l)];
     if (typeof l.nuvemId === 'string' && l.nuvemId) k.push('id:' + l.nuvemId);

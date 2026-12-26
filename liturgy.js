@@ -642,9 +642,14 @@ function dialSVG(horas, opts) {
   let marcas = '';
   if (opts && Array.isArray(opts.marcas)) {
     opts.marcas.forEach((m) => {
-      const hm = Number(m); if (m === null || m === '' || !isFinite(hm)) return;
-      const [mx, my] = polar(96, 180 + (((hm % 24) + 24) % 24) * 15);
+      /* cada marca é uma hora (número) ou { h, sym }: com sym (prece/ato votivo), o símbolo do horário fica na ponta da linha dourada */
+      const sym = m !== null && typeof m === 'object' && typeof m.sym === 'string' ? m.sym.slice(0, 4).replace(/[&<>"']/g, '') : '';
+      const raw = m !== null && typeof m === 'object' ? m.h : m;
+      const hm = Number(raw); if (raw === null || raw === '' || raw === undefined || !isFinite(hm)) return;
+      const ang = 180 + (((hm % 24) + 24) % 24) * 15;
+      const [mx, my] = polar(96, ang);
       marcas += `<line class="dial-marca" x1="${C}" y1="${C}" x2="${mx.toFixed(2)}" y2="${my.toFixed(2)}" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>`;
+      if (sym) marcas += `<circle class="dial-marca-pt" cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="8" fill="#0a0e14" stroke="#d4af37" stroke-width="1.2"/><text class="dial-marca-sym" x="${mx.toFixed(2)}" y="${my.toFixed(2)}" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#d4af37" font-family="'Noto Sans Symbols 2','Noto Sans Symbols',serif">${sym}</text>`;
     });
     if (marcas) marcas = `<g class="dial-marcas" style="filter:drop-shadow(0 0 2px #d4af3788)">${marcas}</g>`;
   }
