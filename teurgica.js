@@ -461,8 +461,28 @@
     det.appendChild(box);
   }
 
+  /* Festas sazonais (as 8 festas do ano litúrgico) por dia civil: { 'AAAA-MM-DD': { nome, rotulo, icone } } para os dias pedidos.
+     Vêm do mesmo LiturgyKit.anoLiturgico da roda; o ano litúrgico atravessa o ano civil, então olha o ano anterior, o do período e o seguinte. */
+  const cacheFestas = new Map();
+  function festasPorDia(dias) {
+    const K = window.LiturgyKit, out = {};
+    if (!K || typeof K.anoLiturgico !== 'function' || !dias.length) return out;
+    const set = new Set(dias), y0 = +dias[0].slice(0, 4), y1 = +dias[dias.length - 1].slice(0, 4), h = safe(() => K.hemisferio(), 'sul');
+    for (let y = y0 - 1; y <= y1 + 1; y++) {
+      const ch = y + '|' + h;
+      if (!cacheFestas.has(ch)) { const a = safe(() => K.anoLiturgico(y), null); cacheFestas.set(ch, a && Array.isArray(a.festas) ? a.festas : []); }
+      cacheFestas.get(ch).forEach((f) => { if (set.has(f.data) && !out[f.data]) out[f.data] = f; });
+    }
+    return out;
+  }
+  const iconeFesta = (f, tam) => {
+    const K = window.LiturgyKit, p = K && K.ICON_PATHS && f ? K.ICON_PATHS[f.icone] : '';
+    return p ? '<svg class="teu-festa-ico" width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + p + '</svg>' : '';
+  };
+
   function montarSemana(corpo, wi, mapa, logsPorDia) {
-    const hojeS = diaAtual(), plan = planetasDaSemana();
+    const hojeS = diaAtual(), plan = planetasDaSemana(), fest = festasPorDia(wi.dias);
+    const Kl = window.LiturgyKit, temLua = !!(Kl && typeof Kl.moonInfo === 'function');
     const ul = mk('ul', 'teu-sem-lista');
     wi.dias.forEach((s) => {
       const reg = mapa[s] || null, inf = infoDia(s, reg, hojeS), logsDia = logsPorDia[s] || [], dsem = dataDeStr(s).getDay();   /* planeta do dia = dia da semana da data civil do dia litúrgico */
@@ -473,6 +493,18 @@
       const pl = mk('span', 'teu-planeta', plan[dsem].sym); pl.setAttribute('aria-hidden', 'true'); sm.appendChild(pl);
       sm.appendChild(mk('span', 'ou-sr', plan[dsem].name + ', '));
       sm.appendChild(mk('span', 'teu-sem-data', ddmm(s) + (inf.hoje ? ' · hoje' : '')));
+      const lua = temLua ? safe(() => Kl.moonInfo(dataDeStr(s).setHours(12)), null) : null;   /* o mesmo discoLua do círculo mensal */
+      if (lua) {
+        const lu = mk('span', 'teu-sem-lua'); lu.title = lua.phaseName;
+        lu.innerHTML = '<svg width="24" height="24" viewBox="-28 -28 56 56" aria-hidden="true" focusable="false">' + discoLua(0, 0, 26, lua.elong) + '</svg>';
+        sm.appendChild(lu); sm.appendChild(mk('span', 'ou-sr', 'Lua: ' + lua.phaseName + ', '));
+      }
+      const fe = fest[s];
+      if (fe) {
+        const fs = mk('span', 'teu-marca teu-marca-festa'); fs.title = 'Festa sazonal: ' + fe.nome + (fe.rotulo ? ' — ' + fe.rotulo : '');
+        fs.innerHTML = iconeFesta(fe, 18); fs.appendChild(document.createTextNode(' ' + fe.nome));
+        sm.appendChild(mk('span', 'ou-sr', 'Festa sazonal: ')); sm.appendChild(fs);
+      }
       sm.appendChild(mk('span', 'teu-sem-res', inf.texto));
       if (inf.tem) sm.appendChild(mk('span', 'teu-marca teu-marca-ok', '✓ diário'));
       else if (!inf.futuro) sm.appendChild(mk('span', 'teu-marca teu-marca-no', 'sem diário'));
@@ -491,7 +523,8 @@
   function montarMes(corpo, mi, mapa) {
     const n = mi.dias.length, hojeS = diaAtual(), step = 360 / n;
     const K = window.LiturgyKit, temLua = !!(K && typeof K.moonInfo === 'function');
-    const R1 = 250, R2 = 440, R_NUM = 305, R_LUA = 386, R_CHK = 268, R_PH = 338;
+    const R1 = 250, R2 = 440, R_NUM = 305, R_LUA = 386, R_CHK = 268, R_PH = 338, R_FES = 427;
+    const fest = festasPorDia(mi.dias);
     const dias = []; let feitos = 0, passados = 0, idxTab = 0;
     for (let d = 1; d <= n; d++) {
       const s = mi.dias[d - 1], inf = infoDia(s, mapa[s] || null, hojeS);
@@ -507,13 +540,16 @@
     let g = '<circle cx="500" cy="500" r="' + (R2 + 6) + '" fill="none" stroke="rgba(201,164,92,0.15)" stroke-width="1"/>';
     dias.forEach((inf, i) => {
       const a1 = i * step, a2 = (i + 1) * step, mid = a1 + step / 2, st = estadoMes(inf);
-      const info = 'Dia ' + inf.dia + (mi.lunar ? ' (' + ddmm(inf.s) + ')' : '') + ' · ' + inf.texto + (inf.phot === 'futuro' ? '' : ' · Photagogia: ' + PHOT_ROTULO[inf.phot]);
-      const rotulo = 'Dia ' + inf.dia + (mi.lunar ? ' (' + ddmm(inf.s) + ')' : '') + (inf.lua ? ', ' + inf.lua.phaseName : '') + '. ' + inf.texto + '.' + (inf.tem ? ' Diário feito.' : '') + (inf.phot === 'feito' ? ' Photagogia feita.' : inf.phot === 'nao' ? ' Photagogia não feita.' : '') + (inf.hoje ? ' Hoje.' : '');
+      const fe = fest[inf.s];
+      const info = 'Dia ' + inf.dia + (mi.lunar ? ' (' + ddmm(inf.s) + ')' : '') + ' · ' + inf.texto + (fe ? ' · Festa sazonal: ' + fe.nome : '') + (inf.phot === 'futuro' ? '' : ' · Photagogia: ' + PHOT_ROTULO[inf.phot]);
+      const rotulo = 'Dia ' + inf.dia + (mi.lunar ? ' (' + ddmm(inf.s) + ')' : '') + (inf.lua ? ', ' + inf.lua.phaseName : '') + (fe ? ', festa sazonal: ' + fe.nome : '') + '. ' + inf.texto + '.' + (inf.tem ? ' Diário feito.' : '') + (inf.phot === 'feito' ? ' Photagogia feita.' : inf.phot === 'nao' ? ' Photagogia não feita.' : '') + (inf.hoje ? ' Hoje.' : '');
       g += '<g class="teu-mes-dia" data-dia="' + inf.dia + '" data-data="' + inf.s + '" data-info="' + esc(info) + '" role="button" tabindex="' + (i === idxTab ? 0 : -1) + '" aria-label="' + esc(rotulo) + '">';
       g += '<path class="teu-seg" d="' + setor(R1, R2, a1, a2) + '" fill="' + (i % 2 ? 'rgba(255,255,255,0.012)' : 'rgba(255,255,255,0.035)') + '" stroke="rgba(201,164,92,0.28)" stroke-width="1"/>';
       if (st === 'ok') g += '<path class="teu-st-ok" d="' + setor(R1 + 5, R2 - 5, a1 + 0.8, a2 - 0.8) + '" fill="none" stroke="' + COR_OK + '" stroke-width="3.5" stroke-linejoin="round"/>';
       else if (st === 'no') g += '<path class="teu-st-no" d="' + setor(R1 + 5, R2 - 5, a1 + 0.8, a2 - 0.8) + '" fill="none" stroke="' + COR_NO + '" stroke-width="3" stroke-dasharray="9 6" stroke-linejoin="round"/>';
       if (inf.lua) { const [lx, ly] = pol(R_LUA, mid); g += discoLua(lx, ly, 26, inf.lua.elong); }
+      const fIco = fe ? K && K.ICON_PATHS && K.ICON_PATHS[fe.icone] : '';
+      if (fIco) { const [fx, fy] = pol(R_FES, mid); g += '<svg class="teu-mes-festa" x="' + n2(fx - 11) + '" y="' + n2(fy - 11) + '" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="' + COR_OURO + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><title>' + esc('Festa sazonal: ' + fe.nome) + '</title>' + fIco + '</svg>'; }
       const [nx, ny] = pol(R_NUM, mid);
       g += '<text class="teu-mes-num" x="' + n2(nx) + '" y="' + n2(ny) + '" text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="' + (inf.hoje ? 700 : 400) + '" fill="' + (inf.hoje ? COR_OURO : '#efe6d2') + '" style="font-family:\'Jost\',sans-serif">' + inf.dia + '</text>';
       if (inf.phot === 'feito') { const [px, py] = pol(R_PH, mid); g += '<circle class="teu-ph-ok" cx="' + n2(px) + '" cy="' + n2(py) + '" r="9" fill="' + COR_OK + '"/>'; }
@@ -541,6 +577,7 @@
         '<li class="teu-leg-no"><i aria-hidden="true"></i> sem diário (contorno vermelho tracejado)</li>' +
         '<li class="teu-leg-phok"><i aria-hidden="true"></i> Photagogia feita</li>' +
         '<li class="teu-leg-phno"><i aria-hidden="true">✕</i> Photagogia não feita (o dia já virou)</li>' +
+        '<li class="teu-leg-festa"><i aria-hidden="true">' + (Object.keys(fest).length ? iconeFesta(fest[Object.keys(fest)[0]], 16) : '✦') + '</i> festa sazonal (símbolo na borda do dia)</li>' +
         '<li class="teu-leg-hoje"><i aria-hidden="true">▾</i> hoje (marcador dourado)</li>' +
       '</ul>');
     corpo.appendChild(box);

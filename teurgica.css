@@ -436,3 +436,9 @@ dialog#festaDialog::backdrop { background: rgba(5, 8, 16, .75); }
 #teurgicaView .teu-salvo-prece { color: var(--teu-gold); }
 #teurgicaView .teu-salvo-prece .teu-salvo-sym { font-family: 'Noto Sans Symbols 2', 'Noto Sans Symbols', serif; }
 #teurgicaView .teu-salvo-desfeita { color: var(--teu-muted); text-decoration: line-through; }
+
+/* ----- Festa sazonal e Lua nos relatórios semanal e mensal ----- */
+#teurgicaView .teu-sem-lua { flex: 0 0 auto; display: inline-flex; align-items: center; }
+#teurgicaView .teu-marca-festa { display: inline-flex; align-items: center; gap: 4px; color: var(--teu-gold-hi, var(--teu-gold)); font-weight: 600; }
+#teurgicaView .teu-festa-ico { flex: 0 0 auto; }
+#teurgicaView .teu-leg-festa i { display: inline-flex; width: auto; height: auto; color: var(--teu-gold); border: 0; }
